@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { mockContracts, mockQuotations } from '@/lib/mock-data';
-import { FileClock, CircleDot, DollarSign, List, X } from 'lucide-react';
-import type { Contract, Quotation } from '@/lib/types';
+import { FileClock, CircleDot, DollarSign, List, X, User } from 'lucide-react';
+import type { Contract, Quotation, Client } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { format, parse, getMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -95,8 +95,11 @@ export default function ShopDashboard() {
   const activeContracts = mockContracts.filter(c => c.status === 'in_process').length;
   const totalRevenue = mockContracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
 
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogData, setDialogData] = useState<{ title: string, contracts: Contract[] }>({ title: '', contracts: [] });
+  const [isContractsDialogOpen, setIsContractsDialogOpen] = useState(false);
+  const [contractsDialogData, setContractsDialogData] = useState<{ title: string, contracts: Contract[] }>({ title: '', contracts: [] });
+  
+  const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
   const handleBarClick = (data: any, type: 'completed' | 'failed' | 'total') => {
     const monthIndex = parse(data.name, 'MMM', new Date(), { locale: es }).getMonth();
@@ -121,9 +124,14 @@ export default function ShopDashboard() {
         break;
     }
     
-    setDialogData({ title, contracts: filteredContracts });
-    setIsDialogOpen(true);
+    setContractsDialogData({ title, contracts: filteredContracts });
+    setIsContractsDialogOpen(true);
   };
+
+  const handleClientClick = (client: Client) => {
+    setSelectedClient(client);
+    setIsClientDialogOpen(true);
+  }
 
   return (
     <>
@@ -185,10 +193,10 @@ export default function ShopDashboard() {
         </Card>
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog open={isContractsDialogOpen} onOpenChange={setIsContractsDialogOpen}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{dialogData.title}</DialogTitle>
+            <DialogTitle>{contractsDialogData.title}</DialogTitle>
             <DialogDescription>
               Una lista de todos los contratos para la categoría y mes seleccionados.
             </DialogDescription>
@@ -204,10 +212,14 @@ export default function ShopDashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {dialogData.contracts.length > 0 ? (
-                  dialogData.contracts.map((contract) => (
+                {contractsDialogData.contracts.length > 0 ? (
+                  contractsDialogData.contracts.map((contract) => (
                     <TableRow key={contract.id}>
-                      <TableCell>{contract.client.name}</TableCell>
+                      <TableCell>
+                         <Button variant="link" className="p-0 h-auto" onClick={() => handleClientClick(contract.client)}>
+                           {contract.client.name}
+                         </Button>
+                      </TableCell>
                       <TableCell>{contract.projectDescription}</TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(contract.status)}>
@@ -228,12 +240,42 @@ export default function ShopDashboard() {
             </Table>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+            <Button variant="outline" onClick={() => setIsContractsDialogOpen(false)}>
               Cerrar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+      <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><User /> Ficha del Cliente</DialogTitle>
+          </DialogHeader>
+          {selectedClient && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-1">
+                <h3 className="font-semibold">Nombre</h3>
+                <p className="text-muted-foreground">{selectedClient.name}</p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold">Email</h3>
+                <p className="text-muted-foreground">{selectedClient.email}</p>
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-semibold">Teléfono</h3>
+                <p className="text-muted-foreground">{selectedClient.phone}</p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsClientDialogOpen(false)}>
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </>
   );
 }
