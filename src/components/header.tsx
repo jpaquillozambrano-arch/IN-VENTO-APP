@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
-import { Menu, Home, FileClock, FileText, Factory, LogOut } from 'lucide-react';
+import { Menu, Home, FileClock, FileText, Factory, LogOut, Users } from 'lucide-react';
 import Link from 'next/link';
 import { InventoLogo } from './icons';
 import { cn } from '@/lib/utils';
@@ -23,6 +23,11 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
 ];
 
+const adminNavItems: NavItem[] = [
+    ...shopNavItems,
+    { href: '/shop/users', label: 'Usuarios', icon: Users },
+]
+
 const workshopNavItems: NavItem[] = [
   { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
 ];
@@ -32,6 +37,7 @@ const pageTitles: { [key: string]: string } = {
   '/shop/quotations': 'Cotizaciones',
   '/shop/quotations/new': 'Nueva Cotización',
   '/shop/contracts': 'Contratos',
+  '/shop/users': 'Usuarios',
   '/workshop/dashboard': 'Contratos Activos',
 };
 
@@ -49,7 +55,14 @@ export function Header() {
     return 'InventoManager';
   }
 
-  const navItems = user?.role === 'workshop' ? workshopNavItems : shopNavItems;
+  let navItems: NavItem[] = [];
+  if (user?.role === 'admin') {
+      navItems = adminNavItems;
+  } else if (user?.role === 'shop') {
+      navItems = shopNavItems;
+  } else if (user?.role === 'workshop') {
+      navItems = workshopNavItems;
+  }
 
   return (
     <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6 md:justify-end">

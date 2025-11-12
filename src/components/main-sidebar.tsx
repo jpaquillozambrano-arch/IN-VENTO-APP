@@ -10,6 +10,7 @@ import {
   LogOut,
   Settings,
   Factory,
+  Users,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -31,6 +32,11 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
 ];
 
+const adminNavItems: NavItem[] = [
+    ...shopNavItems,
+    { href: '/shop/users', label: 'Usuarios', icon: Users },
+]
+
 const workshopNavItems: NavItem[] = [
   { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
 ];
@@ -39,7 +45,16 @@ export function MainSidebar() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
-  const navItems = user?.role === 'workshop' ? workshopNavItems : shopNavItems;
+  let navItems: NavItem[] = [];
+
+  if (user?.role === 'admin') {
+      navItems = adminNavItems;
+  } else if (user?.role === 'shop') {
+      navItems = shopNavItems;
+  } else if (user?.role === 'workshop') {
+      navItems = workshopNavItems;
+  }
+
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 bg-card border-r">
