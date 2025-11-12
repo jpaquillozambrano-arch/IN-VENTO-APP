@@ -35,32 +35,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       let storedUsersRaw = localStorage.getItem('invento-users');
-      let usersFromStorage: User[] = [];
+      let usersFromStorage: User[];
 
       if (storedUsersRaw) {
         usersFromStorage = JSON.parse(storedUsersRaw);
       } else {
-        // If no users in storage, start with the initial mock data
         usersFromStorage = initialUsers;
       }
       
-      // Ensure all users have a password, especially for data from older versions
-      const usersWithPasswords = usersFromStorage.map(u => {
-        if (!u.password) {
-            // Assign a default password if missing. The admin user should be predictable.
-            if(u.email === 'admin@invento.com') {
-                return {...u, password: 'password123'};
-            }
-        }
-        return u;
-      });
+      const usersWithPasswords = usersFromStorage.map(u => ({
+          ...u,
+          password: u.password || 'password123'
+      }));
 
       setUsers(usersWithPasswords);
       localStorage.setItem('invento-users', JSON.stringify(usersWithPasswords));
 
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
-      // If storage is corrupted, reset to initial state
       setUsers(initialUsers);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       localStorage.removeItem('invento-user');
@@ -108,7 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, loading, pathname, router]);
 
   const login = (email: string, password?: string) => {
-    const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const usersFromStorageRaw = localStorage.getItem('invento-users');
+    const currentUsers: User[] = usersFromStorageRaw ? JSON.parse(usersFromStorageRaw) : [];
+
+    const userToLogin = currentUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
 
     if (userToLogin && userToLogin.password === password) {
       setUser(userToLogin);
