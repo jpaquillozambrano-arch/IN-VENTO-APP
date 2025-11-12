@@ -6,7 +6,7 @@ import { mockContracts, mockQuotations } from '@/lib/mock-data';
 import { FileClock, CircleDot, DollarSign } from 'lucide-react';
 import type { Contract, Quotation } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfMonth, getMonth, parse } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
@@ -34,6 +34,7 @@ const getStatusBadgeVariant = (status: Quotation['status'] | Contract['status'])
         case 'in_process':
             return 'secondary';
         case 'rejected':
+        case 'failed':
             return 'destructive';
         default:
             return 'outline';
@@ -49,17 +50,17 @@ const monthlyContractData = mockContracts.reduce((acc, contract) => {
   const monthName = format(contract.deliveryDate, 'MMM', { locale: es });
   
   if (!acc[monthName]) {
-    acc[monthName] = { name: monthName, completed: 0, in_process: 0 };
+    acc[monthName] = { name: monthName, completed: 0, failed: 0 };
   }
 
   if (contract.status === 'completed') {
     acc[monthName].completed += contract.totalAmount;
-  } else if (contract.status === 'in_process') {
-    acc[monthName].in_process += contract.totalAmount;
+  } else if (contract.status === 'failed') {
+    acc[monthName].failed += contract.totalAmount;
   }
 
   return acc;
-}, {} as Record<string, { name: string; completed: number; in_process: number }>);
+}, {} as Record<string, { name: string; completed: number; failed: number }>);
 
 const chartData = Object.values(monthlyContractData).sort((a, b) => {
     const dateA = parse(a.name, 'MMM', new Date(), { locale: es });
@@ -69,12 +70,12 @@ const chartData = Object.values(monthlyContractData).sort((a, b) => {
 
 const chartConfig = {
   completed: {
-    label: 'Completados',
-    color: 'hsl(var(--primary))',
+    label: 'Entregados',
+    color: 'hsl(142.1 76.2% 36.3%)', // Green
   },
-  in_process: {
-    label: 'En Proceso',
-    color: 'hsl(var(--destructive))',
+  failed: {
+    label: 'Fallidos',
+    color: 'hsl(0 84.2% 60.2%)', // Red (destructive)
   },
 } satisfies ChartConfig;
 
@@ -96,12 +97,12 @@ export default function ShopDashboard() {
       <div className="grid gap-8 mt-8 md:grid-cols-2">
         <Card>
             <CardHeader>
-                <CardTitle>Ingresos por Contratos</CardTitle>
-                <CardDescription>Ingresos de contratos completados y en proceso por mes.</CardDescription>
+                <CardTitle>Rendimiento de Contratos</CardTitle>
+                <CardDescription>Contratos entregados vs. fallidos por mes.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                    <BarChart accessibilityLayer data={chartData} stackOffset="sign">
+                    <BarChart accessibilityLayer data={chartData}>
                         <CartesianGrid vertical={false} />
                         <XAxis
                             dataKey="name"
@@ -114,8 +115,8 @@ export default function ShopDashboard() {
                         />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <ChartLegend content={<ChartLegendContent />} />
-                        <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} stackId="a" />
-                        <Bar dataKey="in_process" fill="var(--color-in_process)" radius={[4, 4, 0, 0]} stackId="a" />
+                        <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="failed" fill="var(--color-failed)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                 </ChartContainer>
             </CardContent>

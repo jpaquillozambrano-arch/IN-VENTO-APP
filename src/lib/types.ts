@@ -36,7 +36,7 @@ export type Quotation = {
   files: string[];
 };
 
-export type ContractStatus = 'in_process' | 'completed';
+export type ContractStatus = 'in_process' | 'completed' | 'failed';
 export type Contract = {
   id: string;
   quotationId: string;
