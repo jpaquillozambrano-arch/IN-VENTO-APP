@@ -3,12 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Cube,
   FileClock,
   FileText,
   Home,
   LogOut,
-  Settings,
   Factory,
   Users,
 } from 'lucide-react';
@@ -47,12 +45,17 @@ export function MainSidebar() {
 
   let navItems: NavItem[] = [];
 
-  if (user?.role === 'admin') {
+  if (user) {
+    if (user.role === 'admin') {
       navItems = adminNavItems;
-  } else if (user?.role === 'shop') {
-      navItems = shopNavItems;
-  } else if (user?.role === 'workshop') {
-      navItems = workshopNavItems;
+    } else {
+      if (user.designations.includes('tienda')) {
+        navItems.push(...shopNavItems);
+      }
+      if (user.designations.includes('taller')) {
+        navItems.push(...workshopNavItems);
+      }
+    }
   }
 
 

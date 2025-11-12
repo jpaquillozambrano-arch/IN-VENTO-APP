@@ -8,20 +8,34 @@ import { useRouter } from 'next/navigation';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const userFormSchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio'),
   email: z.string().email('Dirección de correo electrónico no válida'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
   role: z.enum(['admin', 'shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
-  location: z.enum(['tienda', 'taller'], { required_error: 'La designación es obligatoria' }),
+  designations: z.array(z.string()).refine((value) => value.some((item) => item), {
+    message: "Debes seleccionar al menos una designación.",
+  }),
 });
 
 type UserFormValues = z.infer<typeof userFormSchema>;
+
+const designationItems = [
+    {
+      id: "tienda",
+      label: "Tienda",
+    },
+    {
+      id: "taller",
+      label: "Taller",
+    },
+]
 
 export function UserForm() {
   const router = useRouter();
@@ -34,6 +48,7 @@ export function UserForm() {
       name: '',
       email: '',
       password: '',
+      designations: ["tienda"]
     },
   });
 
@@ -55,7 +70,7 @@ export function UserForm() {
     <Card className="max-w-2xl mx-auto">
         <CardHeader>
             <CardTitle>Detalles del Usuario</CardTitle>
-            <CardDescription>Introduce la información del nuevo usuario y asígnale un rol.</CardDescription>
+            <CardDescription>Introduce la información del nuevo usuario y asígnale un rol y designación.</CardDescription>
         </CardHeader>
         <CardContent>
             <Form {...form}>
@@ -100,23 +115,56 @@ export function UserForm() {
                             <FormMessage />
                         </FormItem>
                     )} />
-                    <FormField control={form.control} name="location" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Designación</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona una designación" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    <SelectItem value="tienda">Tienda</SelectItem>
-                                    <SelectItem value="taller">Taller</SelectItem>
-                                </SelectContent>
-                            </Select>
+                    <FormField
+                        control={form.control}
+                        name="designations"
+                        render={() => (
+                            <FormItem>
+                            <div className="mb-4">
+                                <FormLabel className="text-base">Designación</FormLabel>
+                                <FormDescription>
+                                    Selecciona a qué áreas tendrá acceso el usuario.
+                                </FormDescription>
+                            </div>
+                            <div className="flex space-x-4">
+                            {designationItems.map((item) => (
+                                <FormField
+                                key={item.id}
+                                control={form.control}
+                                name="designations"
+                                render={({ field }) => {
+                                    return (
+                                    <FormItem
+                                        key={item.id}
+                                        className="flex flex-row items-start space-x-3 space-y-0"
+                                    >
+                                        <FormControl>
+                                        <Checkbox
+                                            checked={field.value?.includes(item.id)}
+                                            onCheckedChange={(checked) => {
+                                            return checked
+                                                ? field.onChange([...field.value, item.id])
+                                                : field.onChange(
+                                                    field.value?.filter(
+                                                    (value) => value !== item.id
+                                                    )
+                                                )
+                                            }}
+                                        />
+                                        </FormControl>
+                                        <FormLabel className="font-normal">
+                                        {item.label}
+                                        </FormLabel>
+                                    </FormItem>
+                                    )
+                                }}
+                                />
+                            ))}
+                            </div>
                             <FormMessage />
-                        </FormItem>
-                    )} />
+                            </FormItem>
+                        )}
+                        />
                 </div>
                 
                 <div className="flex justify-end gap-2 pt-4">

@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, UserDesignation } from '@/lib/types';
 import { mockUsers } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -42,9 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isShopRoute = pathname.startsWith('/shop');
     const isWorkshopRoute = pathname.startsWith('/workshop');
 
-    const getDashboardRoute = (role: UserRole | undefined) => {
-        if (role === 'shop' || role === 'admin') return '/shop/dashboard';
-        if (role === 'workshop') return '/workshop/dashboard';
+    const getDashboardRoute = (user: User | null): string => {
+        if (!user) return '/';
+        if (user.role === 'admin') return '/shop/dashboard';
+        if (user.designations.includes('tienda')) return '/shop/dashboard';
+        if (user.designations.includes('taller')) return '/workshop/dashboard';
         return '/';
     }
 
@@ -52,13 +54,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       router.push('/');
     } else if (user) {
       if (isAuthPage) {
-        router.push(getDashboardRoute(user.role));
-      } else if (user.role === 'shop' && isWorkshopRoute) {
-        router.push('/shop/dashboard');
-      } else if (user.role === 'workshop' && isShopRoute) {
-        router.push('/workshop/dashboard');
-      } else if (user.role === 'admin' && isWorkshopRoute) {
-        router.push('/shop/dashboard');
+        router.push(getDashboardRoute(user));
+      }
+
+      const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
+      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
+
+      if (isShopRoute && !canAccessShop) {
+        router.push(getDashboardRoute(user));
+      }
+      if (isWorkshopRoute && !canAccessWorkshop) {
+        router.push(getDashboardRoute(user));
       }
     }
   }, [user, loading, pathname, router]);
@@ -69,10 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userToLogin) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
-      if (role === 'shop' || role === 'admin') {
+      if (userToLogin.role === 'admin' || userToLogin.designations.includes('tienda')) {
         router.push('/shop/dashboard');
-      } else {
+      } else if (userToLogin.designations.includes('taller')) {
         router.push('/workshop/dashboard');
+      } else {
+         router.push('/');
       }
     }
   };

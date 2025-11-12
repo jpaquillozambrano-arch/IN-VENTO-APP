@@ -1,11 +1,13 @@
 export type UserRole = 'admin' | 'shop' | 'workshop';
+export type UserDesignation = 'tienda' | 'taller';
 
 export type User = {
   id: string;
   name: string;
   email: string;
   role: UserRole;
-  location?: string;
+  designations: UserDesignation[];
+  location?: string; // This can be deprecated or used for a primary location display
 };
 
 export type Client = {
