@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedUsers) {
         setUsers(JSON.parse(storedUsers));
       } else {
+        localStorage.setItem('invento-users', JSON.stringify(initialUsers));
         setUsers(initialUsers);
       }
     } catch (error) {
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
       const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
-      const canAccessAdmin = user.role === 'admin';
+      const canAccessAdminUsers = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
         router.push(getDashboardRoute(user));
@@ -78,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isWorkshopRoute && !canAccessWorkshop) {
         router.push(getDashboardRoute(user));
       }
-      if (pathname.startsWith('/shop/users') && !canAccessAdmin) {
+      if (pathname.startsWith('/shop/users') && !canAccessAdminUsers) {
         router.push(getDashboardRoute(user));
       }
     }
@@ -91,19 +92,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = (role: UserRole) => {
     const mockUsers = users;
-    const userToLogin = mockUsers.find(u => u.role === role);
+    // Let's find a user that matches the selected role for login simulation
+    let userToLogin = mockUsers.find(u => u.role === role);
+
+    // If no user for that role, try to find one with the designation if role is not admin
+    if (!userToLogin && role === 'shop') {
+        userToLogin = mockUsers.find(u => u.designations.includes('tienda'));
+    }
+    if (!userToLogin && role === 'workshop') {
+        userToLogin = mockUsers.find(u => u.designations.includes('taller'));
+    }
+
+    // As a last resort, if we are trying to log in as a non-admin but can't find one,
+    // let's not default to admin, as that would be a security issue.
+    // However, for the initial setup, we ensure there is an admin.
+    if (!userToLogin && role === 'admin') {
+      userToLogin = users.find(u => u.role === 'admin');
+    }
+
     if (userToLogin) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
       router.push(getDashboardRoute(userToLogin));
-    } else {
-      // If no user with that role, try logging in admin
-       const adminUser = users.find(u => u.role === 'admin');
-       if(adminUser){
-        setUser(adminUser);
-        localStorage.setItem('invento-user', JSON.stringify(adminUser));
-        router.push(getDashboardRoute(adminUser));
-       }
     }
   };
 
