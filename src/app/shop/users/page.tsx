@@ -9,7 +9,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
-import { mockUsers as initialMockUsers } from '@/lib/mock-data';
 import type { User, UserRole } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -23,6 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/auth-context';
 
 const getRoleBadgeVariant = (role: UserRole): 'default' | 'secondary' | 'outline' => {
     switch (role) {
@@ -40,13 +40,13 @@ const getRoleBadgeVariant = (role: UserRole): 'default' | 'secondary' | 'outline
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>(initialMockUsers);
+  const { users, deleteUser: deleteUserFromContext } = useAuth();
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const { toast } = useToast();
 
   const handleDeleteUser = () => {
     if (!userToDelete) return;
-    setUsers(users.filter(u => u.id !== userToDelete.id));
+    deleteUserFromContext(userToDelete.id);
     toast({
       title: 'Usuario Eliminado',
       description: `El usuario ${userToDelete.name} ha sido eliminado.`,

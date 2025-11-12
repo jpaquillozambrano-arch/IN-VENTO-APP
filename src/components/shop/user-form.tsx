@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import type { User } from '@/lib/types';
+import { useAuth } from '@/contexts/auth-context';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ type UserFormProps = {
 export function UserForm({ user }: UserFormProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const { addUser, updateUser } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditMode = !!user;
 
@@ -55,22 +57,29 @@ export function UserForm({ user }: UserFormProps) {
       email: user?.email || '',
       password: '',
       role: user?.role || 'workshop',
-      designations: user?.designations || ["tienda"]
+      designations: user?.designations || []
     },
   });
 
   const onSubmit = (data: UserFormValues) => {
     setIsSubmitting(true);
-    console.log(data); // In real app, this would be an API call to create/update the user
+    if (isEditMode) {
+        updateUser({ ...user, ...data });
+    } else {
+        const { password, ...newUser } = data;
+        addUser(newUser);
+    }
+    
     toast({
       title: isEditMode ? 'Usuario Actualizado' : 'Usuario Creado',
       description: `El usuario ${data.name} ha sido ${isEditMode ? 'actualizado' : 'creado'}.`,
     });
-    // Simulate API call
+    
     setTimeout(() => {
       setIsSubmitting(false);
       router.push('/shop/users');
-    }, 1000);
+      router.refresh();
+    }, 500);
   };
 
   return (

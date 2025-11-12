@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/page-header";
 import { UserForm } from "@/components/shop/user-form";
-import { mockUsers } from "@/lib/mock-data";
+import { useAuth } from "@/contexts/auth-context";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
@@ -10,8 +10,9 @@ import Link from "next/link";
 
 export default function EditUserPage() {
   const params = useParams();
+  const { users } = useAuth();
   const userId = typeof params.id === 'string' ? params.id : '';
-  const user = mockUsers.find(u => u.id === userId);
+  const user = users.find(u => u.id === userId);
 
   if (!user) {
     return (
