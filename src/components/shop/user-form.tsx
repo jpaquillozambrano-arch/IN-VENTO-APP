@@ -17,7 +17,7 @@ const userFormSchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio'),
   email: z.string().email('Dirección de correo electrónico no válida'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
-  role: z.enum(['shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
+  role: z.enum(['admin', 'shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
   location: z.string().optional(),
 });
 
@@ -85,16 +85,17 @@ export function UserForm() {
                     )} />
                      <FormField control={form.control} name="role" render={({ field }) => (
                         <FormItem>
-                            <FormLabel>Rol</FormLabel>
+                            <FormLabel>Tipo de Usuario</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                                 <FormControl>
                                 <SelectTrigger>
-                                    <SelectValue placeholder="Selecciona un rol" />
+                                    <SelectValue placeholder="Selecciona un tipo" />
                                 </SelectTrigger>
                                 </FormControl>
                                 <SelectContent>
-                                    <SelectItem value="shop">Tienda</SelectItem>
-                                    <SelectItem value="workshop">Taller</SelectItem>
+                                    <SelectItem value="admin">Super Administrador</SelectItem>
+                                    <SelectItem value="shop">Administrador</SelectItem>
+                                    <SelectItem value="workshop">Usuario</SelectItem>
                                 </SelectContent>
                             </Select>
                             <FormMessage />
