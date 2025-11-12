@@ -50,7 +50,7 @@ const monthlyContractData = mockContracts.reduce((acc, contract) => {
   const monthName = format(contract.deliveryDate, 'MMM', { locale: es });
   
   if (!acc[monthName]) {
-    acc[monthName] = { name: monthName, completed: 0, failed: 0 };
+    acc[monthName] = { name: monthName, completed: 0, failed: 0, total: 0 };
   }
 
   if (contract.status === 'completed') {
@@ -58,9 +58,12 @@ const monthlyContractData = mockContracts.reduce((acc, contract) => {
   } else if (contract.status === 'failed') {
     acc[monthName].failed += contract.totalAmount;
   }
+  // Total is the sum of completed and failed for the purpose of this chart
+  acc[monthName].total = acc[monthName].completed + acc[monthName].failed;
+
 
   return acc;
-}, {} as Record<string, { name: string; completed: number; failed: number }>);
+}, {} as Record<string, { name: string; completed: number; failed: number; total: number }>);
 
 const chartData = Object.values(monthlyContractData).sort((a, b) => {
     const dateA = parse(a.name, 'MMM', new Date(), { locale: es });
@@ -69,6 +72,10 @@ const chartData = Object.values(monthlyContractData).sort((a, b) => {
 });
 
 const chartConfig = {
+  total: {
+    label: 'Ventas Totales',
+    color: 'hsl(36 100% 64%)', // Accent Orange
+  },
   completed: {
     label: 'Entregados',
     color: 'hsl(142.1 76.2% 36.3%)', // Green
@@ -98,7 +105,7 @@ export default function ShopDashboard() {
         <Card>
             <CardHeader>
                 <CardTitle>Rendimiento de Contratos</CardTitle>
-                <CardDescription>Contratos entregados vs. fallidos por mes.</CardDescription>
+                <CardDescription>Ventas totales, contratos entregados y fallidos por mes.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
@@ -115,6 +122,7 @@ export default function ShopDashboard() {
                         />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <ChartLegend content={<ChartLegendContent />} />
+                        <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="failed" fill="var(--color-failed)" radius={[4, 4, 0, 0]} />
                     </BarChart>
