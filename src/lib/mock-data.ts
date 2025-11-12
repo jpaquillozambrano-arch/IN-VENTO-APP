@@ -1,11 +1,12 @@
 import type { User, Quotation, Contract, UserRole } from './types';
 
 export const mockUsers: User[] = [
-  { id: 'user-admin-1', name: 'Usuario Admin', email: 'admin@invento.com', role: 'admin', designations: ['tienda', 'taller'], location: 'Oficina Central' },
-  { id: 'user-shop-1', name: 'Tienda Principal', email: 'shop@invento.com', role: 'shop', designations: ['tienda'], location: 'New York' },
-  { id: 'user-workshop-1', name: 'Taller Central', email: 'workshop@invento.com', role: 'workshop', designations: ['taller'], location: 'New York' },
-  { id: 'user-shop-2', name: 'Ana Gómez (Tienda)', email: 'ana.gomez@invento.com', role: 'shop', designations: ['tienda'], location: 'Los Angeles' },
-  { id: 'user-workshop-2', name: 'Carlos Diaz (Taller)', email: 'carlos.diaz@invento.com', role: 'workshop', designations: ['taller'], location: 'Los Angeles' },
+  { id: 'user-admin-1', name: 'Usuario Admin', email: 'admin@invento.com', role: 'admin', designations: ['tienda', 'taller'] },
+  { id: 'user-shop-1', name: 'Usuario Tienda', email: 'shop@invento.com', role: 'shop', designations: ['tienda'] },
+  { id: 'user-workshop-1', name: 'Usuario Taller', email: 'workshop@invento.com', role: 'workshop', designations: ['taller'] },
+  { id: 'user-shop-2', name: 'Ana Gómez', email: 'ana.gomez@invento.com', role: 'shop', designations: ['tienda'] },
+  { id: 'user-workshop-2', name: 'Carlos Diaz', email: 'carlos.diaz@invento.com', role: 'workshop', designations: ['taller'] },
+  { id: 'user-both-1', name: 'Laura Martinez', email: 'laura.martinez@invento.com', role: 'shop', designations: ['tienda', 'taller'] },
 ];
 
 export const mockQuotations: Quotation[] = [

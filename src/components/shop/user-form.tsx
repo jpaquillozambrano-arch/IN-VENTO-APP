@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
+import type { User } from '@/lib/types';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { Checkbox } from '../ui/checkbox';
 const userFormSchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio'),
   email: z.string().email('Dirección de correo electrónico no válida'),
-  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres').optional().or(z.literal('')),
   role: z.enum(['admin', 'shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
   designations: z.array(z.string()).refine((value) => value.some((item) => item), {
     message: "Debes seleccionar al menos una designación.",
@@ -37,27 +38,33 @@ const designationItems = [
     },
 ]
 
-export function UserForm() {
+type UserFormProps = {
+  user?: User;
+}
+
+export function UserForm({ user }: UserFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const isEditMode = !!user;
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),
     defaultValues: {
-      name: '',
-      email: '',
+      name: user?.name || '',
+      email: user?.email || '',
       password: '',
-      designations: ["tienda"]
+      role: user?.role || 'workshop',
+      designations: user?.designations || ["tienda"]
     },
   });
 
   const onSubmit = (data: UserFormValues) => {
     setIsSubmitting(true);
-    console.log(data); // In real app, this would be an API call to create the user
+    console.log(data); // In real app, this would be an API call to create/update the user
     toast({
-      title: 'Usuario Creado',
-      description: `El usuario ${data.name} ha sido creado con el rol de ${data.role}.`,
+      title: isEditMode ? 'Usuario Actualizado' : 'Usuario Creado',
+      description: `El usuario ${data.name} ha sido ${isEditMode ? 'actualizado' : 'creado'}.`,
     });
     // Simulate API call
     setTimeout(() => {
@@ -69,8 +76,10 @@ export function UserForm() {
   return (
     <Card className="max-w-2xl mx-auto">
         <CardHeader>
-            <CardTitle>Detalles del Usuario</CardTitle>
-            <CardDescription>Introduce la información del nuevo usuario y asígnale un rol y designación.</CardDescription>
+            <CardTitle>{isEditMode ? 'Editar' : 'Crear'} Detalles del Usuario</CardTitle>
+            <CardDescription>
+              {isEditMode ? 'Actualiza la información del usuario.' : 'Introduce la información del nuevo usuario y asígnale un rol y designación.'}
+            </CardDescription>
         </CardHeader>
         <CardContent>
             <Form {...form}>
@@ -94,6 +103,7 @@ export function UserForm() {
                     <FormItem>
                         <FormLabel>Contraseña</FormLabel>
                         <FormControl><Input type="password" placeholder="********" {...field} /></FormControl>
+                        <FormDescription>{isEditMode ? "Déjalo en blanco para no cambiar la contraseña." : "Debe tener al menos 8 caracteres."}</FormDescription>
                         <FormMessage />
                     </FormItem>
                     )} />
@@ -170,7 +180,7 @@ export function UserForm() {
                 <div className="flex justify-end gap-2 pt-4">
                     <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
                     <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? 'Guardando...' : 'Crear Usuario'}
+                        {isSubmitting ? 'Guardando...' : (isEditMode ? 'Guardar Cambios' : 'Crear Usuario')}
                     </Button>
                 </div>
             </form>
