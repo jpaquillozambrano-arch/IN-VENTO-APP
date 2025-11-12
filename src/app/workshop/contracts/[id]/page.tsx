@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ArrowLeft, CheckCircle, Clock, Upload, User, FileText, Image as ImageIcon, Tool, Wrench } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, Upload, User, FileText, Image as ImageIcon, Hammer, Wrench } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -114,7 +114,7 @@ export default function ContractDetailsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                <div>
-                  <h3 className="font-semibold mb-2 flex items-center gap-2"><Tool/> Materiales Usados</h3>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><Hammer/> Materiales Usados</h3>
                   <Textarea defaultValue={contract.usedMaterials.join('\n')} placeholder="Lista de materiales usados, ej., Filamento PLA - 200g..."/>
                </div>
                 <div>
