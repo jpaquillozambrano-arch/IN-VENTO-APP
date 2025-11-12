@@ -12,7 +12,7 @@ interface AuthContextType {
   login: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
-  addUser: (user: Omit<User, 'id' | 'password'> & { password?: string }) => void;
+  addUser: (user: Omit<User, 'id'>) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
 }
@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
-      const canAccessWorkshop = user.designations.includes('taller');
+      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
       const canAccessAdminUsers = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
@@ -127,11 +127,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const addUser = (newUser: Omit<User, 'id' | 'password'> & { password?: string }) => {
+  const addUser = (newUser: Omit<User, 'id'>) => {
     const userWithId: User = { 
         ...newUser, 
         id: `user-${Date.now()}`,
-        password: newUser.password || 'password123'
     };
     const updatedUsers = [...users, userWithId];
     updateUserInStorage(updatedUsers);

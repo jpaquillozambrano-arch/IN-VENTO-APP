@@ -64,10 +64,23 @@ export function UserForm({ user }: UserFormProps) {
   const onSubmit = (data: UserFormValues) => {
     setIsSubmitting(true);
     if (isEditMode) {
-        updateUser({ ...user, ...data });
+        // If password is not provided in edit mode, don't update it
+        const userDataToUpdate: any = { ...user, ...data };
+        if (!data.password) {
+            delete userDataToUpdate.password;
+        }
+        updateUser(userDataToUpdate);
     } else {
-        const { password, ...newUser } = data;
-        addUser(newUser);
+        if (!data.password) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'La contraseña es obligatoria para nuevos usuarios.'
+            });
+            setIsSubmitting(false);
+            return;
+        }
+        addUser(data);
     }
     
     toast({
