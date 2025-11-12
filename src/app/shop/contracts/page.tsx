@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { mockContracts } from '@/lib/mock-data';
 import type { Contract } from '@/lib/types';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -16,23 +17,26 @@ const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'seconda
             return 'secondary';
     }
 };
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ');
+const capitalize = (s: string) => {
+    const str = s.replace('_', ' ');
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
 
 export default function ContractsPage() {
   return (
     <>
-      <PageHeader title="Contracts" description="Track all your ongoing and completed contracts." />
+      <PageHeader title="Contratos" description="Rastrea todos tus contratos en curso y completados." />
       <Card>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Contract ID</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead className="hidden md:table-cell">Project</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell text-right">Delivery Date</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
+                <TableHead>ID de Contrato</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead className="hidden md:table-cell">Proyecto</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="hidden md:table-cell text-right">Fecha de Entrega</TableHead>
+                <TableHead className="text-right">Monto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -47,7 +51,7 @@ export default function ContractsPage() {
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(contract.status)}>{capitalize(contract.status)}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{format(contract.deliveryDate, 'MMM d, yyyy')}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{format(contract.deliveryDate, 'd MMM, yyyy', { locale: es })}</TableCell>
                   <TableCell className="text-right font-medium">${contract.totalAmount.toFixed(2)}</TableCell>
                 </TableRow>
               ))}

@@ -14,14 +14,14 @@ import {z} from 'genkit';
 const SuggestMaterialPricingInputSchema = z.object({
   materialList: z
     .string()
-    .describe('A comma separated list of materials for which to suggest pricing.'),
+    .describe('Una lista de materiales separados por comas para los que se sugerirá un precio.'),
 });
 export type SuggestMaterialPricingInput = z.infer<typeof SuggestMaterialPricingInputSchema>;
 
 const SuggestMaterialPricingOutputSchema = z.object({
   suggestedPricing: z
     .string()
-    .describe('Suggested pricing for the list of materials, including units.'),
+    .describe('Precio sugerido para la lista de materiales, incluyendo unidades.'),
 });
 export type SuggestMaterialPricingOutput = z.infer<typeof SuggestMaterialPricingOutputSchema>;
 
@@ -33,11 +33,11 @@ const prompt = ai.definePrompt({
   name: 'suggestMaterialPricingPrompt',
   input: {schema: SuggestMaterialPricingInputSchema},
   output: {schema: SuggestMaterialPricingOutputSchema},
-  prompt: `You are an expert pricing assistant for IN_VENTO, a company specializing in 3D printing and laser cutting services.
+  prompt: `Eres un asistente experto en precios para IN_VENTO, una empresa especializada en servicios de impresión 3D y corte láser.
 
-  Based on the list of materials provided, suggest a comprehensive price, including material costs, labor, and machine usage, in US dollars.
+  Basado en la lista de materiales proporcionada, sugiere un precio completo, incluyendo costos de material, mano de obra y uso de máquina, en dólares estadounidenses.
 
-  Material List: {{{materialList}}}`,
+  Lista de Materiales: {{{materialList}}}`,
 });
 
 const suggestMaterialPricingFlow = ai.defineFlow(

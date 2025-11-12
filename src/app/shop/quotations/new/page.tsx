@@ -5,8 +5,8 @@ export default function NewQuotationPage() {
   return (
     <>
       <PageHeader
-        title="New Quotation"
-        description="Fill out the form below to create a new project quotation."
+        title="Nueva Cotización"
+        description="Completa el formulario a continuación para crear una nueva cotización de proyecto."
       />
       <QuotationForm />
     </>

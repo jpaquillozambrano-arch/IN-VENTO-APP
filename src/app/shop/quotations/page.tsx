@@ -9,6 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { mockQuotations } from '@/lib/mock-data';
 import type { Quotation } from '@/lib/types';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const getStatusBadgeVariant = (status: Quotation['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
     switch (status) {
@@ -28,9 +29,9 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export default function QuotationsPage() {
   return (
     <>
-      <PageHeader title="Quotations" description="Manage your project quotes.">
+      <PageHeader title="Cotizaciones" description="Gestiona las cotizaciones de tus proyectos.">
         <Button asChild>
-          <Link href="/shop/quotations/new">New Quotation</Link>
+          <Link href="/shop/quotations/new">Nueva Cotización</Link>
         </Button>
       </PageHeader>
       <Card>
@@ -38,13 +39,13 @@ export default function QuotationsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead className="hidden md:table-cell">Project</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell">Created</TableHead>
-                <TableHead className="text-right">Price</TableHead>
+                <TableHead>Cliente</TableHead>
+                <TableHead className="hidden md:table-cell">Proyecto</TableHead>
+                <TableHead>Estado</TableHead>
+                <TableHead className="hidden md:table-cell">Creado</TableHead>
+                <TableHead className="text-right">Precio</TableHead>
                 <TableHead>
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">Acciones</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -59,7 +60,7 @@ export default function QuotationsPage() {
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(quote.status)}>{capitalize(quote.status)}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{format(quote.creationDate, 'MMM d, yyyy')}</TableCell>
+                  <TableCell className="hidden md:table-cell">{format(quote.creationDate, 'd MMM, yyyy', { locale: es })}</TableCell>
                   <TableCell className="text-right font-medium">${quote.totalPrice.toFixed(2)}</TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -69,9 +70,9 @@ export default function QuotationsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View Details</DropdownMenuItem>
+                        <DropdownMenuItem>Ver Detalles</DropdownMenuItem>
                         {quote.status === 'approved' && (
-                           <DropdownMenuItem>Create Contract</DropdownMenuItem>
+                           <DropdownMenuItem>Crear Contrato</DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>

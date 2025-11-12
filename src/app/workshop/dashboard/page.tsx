@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNowStrict } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { ArrowRight } from 'lucide-react';
 
 export default function WorkshopDashboard() {
@@ -20,13 +21,13 @@ export default function WorkshopDashboard() {
     .sort((a, b) => a.deliveryDate.getTime() - b.deliveryDate.getTime());
 
   const getTimeRemaining = (date: Date) => {
-    const remaining = formatDistanceToNowStrict(date, { addSuffix: true });
-    return remaining.includes('ago') ? 'Overdue' : remaining;
+    const remaining = formatDistanceToNowStrict(date, { addSuffix: true, locale: es });
+    return remaining.includes('hace') ? 'Vencido' : remaining;
   }
 
   return (
     <>
-      <PageHeader title="Active Contracts" description="Here are the projects assigned to your workshop." />
+      <PageHeader title="Contratos Activos" description="Aquí están los proyectos asignados a tu taller." />
       {activeContracts.length > 0 ? (
         <div className="grid gap-6">
           {activeContracts.map((contract) => (
@@ -35,21 +36,21 @@ export default function WorkshopDashboard() {
                 <div className="flex justify-between items-start">
                   <div>
                     <CardTitle className="font-headline text-lg">{contract.projectDescription}</CardTitle>
-                    <CardDescription>For: {contract.client.name}</CardDescription>
+                    <CardDescription>Para: {contract.client.name}</CardDescription>
                   </div>
                    <Badge variant="outline" className="shrink-0">
-                     Due {getTimeRemaining(contract.deliveryDate)}
+                     Vence {getTimeRemaining(contract.deliveryDate)}
                    </Badge>
                 </div>
               </CardHeader>
               <CardContent className="flex justify-between items-center">
                 <div>
-                    <p className="text-sm text-muted-foreground">Contract ID: <span className="font-mono">{contract.id}</span></p>
-                    <p className="text-sm text-muted-foreground">Shop: {contract.shopLocation}</p>
+                    <p className="text-sm text-muted-foreground">ID de Contrato: <span className="font-mono">{contract.id}</span></p>
+                    <p className="text-sm text-muted-foreground">Tienda: {contract.shopLocation}</p>
                 </div>
                 <Button asChild variant="outline">
                   <Link href={`/workshop/contracts/${contract.id}`}>
-                    View Details <ArrowRight className="ml-2" />
+                    Ver Detalles <ArrowRight className="ml-2" />
                   </Link>
                 </Button>
               </CardContent>
@@ -58,8 +59,8 @@ export default function WorkshopDashboard() {
         </div>
       ) : (
         <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed">
-            <CardTitle>No Active Contracts</CardTitle>
-            <CardDescription className="mt-2">There are no projects assigned to you at the moment.</CardDescription>
+            <CardTitle>No Hay Contratos Activos</CardTitle>
+            <CardDescription className="mt-2">No hay proyectos asignados a ti en este momento.</CardDescription>
         </Card>
       )}
     </>

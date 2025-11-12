@@ -7,6 +7,7 @@ import { FileClock, CircleDot, DollarSign } from 'lucide-react';
 import type { Contract, Quotation } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { format, startOfMonth, getMonth } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
@@ -38,13 +39,16 @@ const getStatusBadgeVariant = (status: Quotation['status'] | Contract['status'])
             return 'outline';
     }
 }
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('_', ' ');
+const capitalize = (s: string) => {
+    const str = s.replace('_', ' ');
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
 
 const monthlySalesData = mockContracts
   .filter(c => c.status === 'completed')
   .reduce((acc, contract) => {
     const month = getMonth(contract.deliveryDate);
-    const monthName = format(startOfMonth(contract.deliveryDate), 'MMM');
+    const monthName = format(startOfMonth(contract.deliveryDate), 'MMM', { locale: es });
     if (!acc[month]) {
       acc[month] = { name: monthName, sales: 0 };
     }
@@ -56,7 +60,7 @@ const monthlySalesData = mockContracts
 
 const chartConfig = {
   sales: {
-    label: 'Sales',
+    label: 'Ventas',
     color: 'hsl(var(--primary))',
   },
 } satisfies ChartConfig;
@@ -69,18 +73,18 @@ export default function ShopDashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="An overview of your shop's activity." />
+      <PageHeader title="Panel de control" description="Un resumen de la actividad de tu tienda." />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <StatCard title="Total Revenue" value={`$${totalRevenue.toLocaleString()}`} icon={DollarSign} description="From completed projects" />
-        <StatCard title="Active Contracts" value={activeContracts} icon={CircleDot} description="Projects currently in workshop" />
-        <StatCard title="Pending Quotations" value={pendingQuotations} icon={FileClock} description="Awaiting client approval"/>
+        <StatCard title="Ingresos Totales" value={`$${totalRevenue.toLocaleString()}`} icon={DollarSign} description="De proyectos completados" />
+        <StatCard title="Contratos Activos" value={activeContracts} icon={CircleDot} description="Proyectos actualmente en taller" />
+        <StatCard title="Cotizaciones Pendientes" value={pendingQuotations} icon={FileClock} description="Esperando aprobación del cliente"/>
       </div>
 
       <div className="grid gap-8 mt-8 md:grid-cols-2">
         <Card>
             <CardHeader>
-                <CardTitle>Monthly Sales</CardTitle>
-                <CardDescription>Revenue from completed projects per month.</CardDescription>
+                <CardTitle>Ventas Mensuales</CardTitle>
+                <CardDescription>Ingresos de proyectos completados por mes.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
@@ -103,8 +107,8 @@ export default function ShopDashboard() {
         </Card>
         <Card>
             <CardHeader>
-                <CardTitle>Recent Contracts</CardTitle>
-                <CardDescription>Your most recently updated contracts.</CardDescription>
+                <CardTitle>Contratos Recientes</CardTitle>
+                <CardDescription>Tus contratos actualizados más recientemente.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
                 <div className="divide-y divide-border">
@@ -113,7 +117,7 @@ export default function ShopDashboard() {
                             <div>
                                 <p className="font-medium">{item.projectDescription}</p>
                                 <p className="text-sm text-muted-foreground">
-                                    Due on {format(item.deliveryDate, 'MMM d, yyyy')}
+                                    Vence el {format(item.deliveryDate, 'd MMM, yyyy', { locale: es })}
                                 </p>
                             </div>
                             <Badge variant={getStatusBadgeVariant(item.status)}>{capitalize(item.status)}</Badge>

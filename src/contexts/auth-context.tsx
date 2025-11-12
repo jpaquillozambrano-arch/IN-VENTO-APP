@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = { user, login, logout, loading };
 
   if (loading) {
-    return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Loading...</p></div>;
+    return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;
   }
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

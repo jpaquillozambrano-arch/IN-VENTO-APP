@@ -26,18 +26,18 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl font-headline">Welcome to InventoManager</CardTitle>
-        <CardDescription>Select your role to sign in to your dashboard.</CardDescription>
+        <CardTitle className="text-2xl font-headline">Bienvenido a InventoManager</CardTitle>
+        <CardDescription>Selecciona tu rol para iniciar sesión en tu panel de control.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="user@example.com" defaultValue="admin@invento.com" required />
+              <Label htmlFor="email">Correo electrónico</Label>
+              <Input id="email" type="email" placeholder="usuario@example.com" defaultValue="admin@invento.com" required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Contraseña</Label>
               <Input id="password" type="password" defaultValue="password" required />
             </div>
           </div>
@@ -57,7 +57,7 @@ export function LoginForm() {
                 htmlFor="shop"
                 className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
               >
-                Shop
+                Tienda
               </Label>
             </div>
             <div>
@@ -66,12 +66,12 @@ export function LoginForm() {
                 htmlFor="workshop"
                 className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
               >
-                Workshop
+                Taller
               </Label>
             </div>
           </RadioGroup>
           <Button type="submit" className="w-full" disabled={isLoggingIn}>
-            {isLoggingIn ? 'Signing In...' : 'Sign In'}
+            {isLoggingIn ? 'Iniciando sesión...' : 'Iniciar Sesión'}
           </Button>
         </form>
       </CardContent>

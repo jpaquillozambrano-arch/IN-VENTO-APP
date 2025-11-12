@@ -26,13 +26,13 @@ interface NavItem {
 }
 
 const shopNavItems: NavItem[] = [
-  { href: '/shop/dashboard', label: 'Dashboard', icon: Home },
-  { href: '/shop/quotations', label: 'Quotations', icon: FileClock },
-  { href: '/shop/contracts', label: 'Contracts', icon: FileText },
+  { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
+  { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
+  { href: '/shop/contracts', label: 'Contratos', icon: FileText },
 ];
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Active Contracts', icon: Factory },
+  { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
 ];
 
 export function MainSidebar() {
@@ -87,7 +87,7 @@ export function MainSidebar() {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Log Out</p>
+                  <p>Cerrar Sesión</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

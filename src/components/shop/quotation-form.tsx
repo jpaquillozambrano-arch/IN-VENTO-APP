@@ -17,20 +17,21 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Sparkles, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Label } from '../ui/label';
 
 const quotationFormSchema = z.object({
-  clientName: z.string().min(1, 'Client name is required'),
-  clientEmail: z.string().email('Invalid email address'),
-  clientPhone: z.string().min(1, 'Client phone is required'),
-  projectDescription: z.string().min(10, 'Description must be at least 10 characters'),
+  clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
+  clientEmail: z.string().email('Dirección de correo electrónico no válida'),
+  clientPhone: z.string().min(1, 'El teléfono del cliente es obligatorio'),
+  projectDescription: z.string().min(10, 'La descripción debe tener al menos 10 caracteres'),
   materials: z.array(z.object({
-    item: z.string().min(1, 'Item name is required'),
-    cost: z.coerce.number().min(0, 'Cost must be positive'),
-  })).min(1, 'At least one material is required'),
-  deliveryDate: z.date({ required_error: 'Delivery date is required' }),
+    item: z.string().min(1, 'El nombre del artículo es obligatorio'),
+    cost: z.coerce.number().min(0, 'El costo debe ser positivo'),
+  })).min(1, 'Se requiere al menos un material'),
+  deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
 });
 
 type QuotationFormValues = z.infer<typeof quotationFormSchema>;
@@ -63,8 +64,8 @@ export function QuotationForm() {
     setIsSubmitting(true);
     console.log(data); // In real app, this would be an API call
     toast({
-      title: 'Quotation Created',
-      description: `A new quotation for ${data.clientName} has been saved.`,
+      title: 'Cotización Creada',
+      description: `Se ha guardado una nueva cotización para ${data.clientName}.`,
     });
     // Simulate API call
     setTimeout(() => {
@@ -78,7 +79,7 @@ export function QuotationForm() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Please enter a list of materials to get a suggestion.',
+        description: 'Por favor, introduce una lista de materiales para obtener una sugerencia.',
       });
       return;
     }
@@ -91,8 +92,8 @@ export function QuotationForm() {
       console.error(error);
       toast({
         variant: 'destructive',
-        title: 'AI Error',
-        description: 'Could not generate a pricing suggestion.',
+        title: 'Error de IA',
+        description: 'No se pudo generar una sugerencia de precios.',
       });
     } finally {
       setIsPricingLoading(false);
@@ -106,13 +107,13 @@ export function QuotationForm() {
           <div className="lg:col-span-2 space-y-8">
             <Card>
               <CardHeader>
-                <CardTitle>Client Information</CardTitle>
-                <CardDescription>Enter the details of the client requesting the quote.</CardDescription>
+                <CardTitle>Información del Cliente</CardTitle>
+                <CardDescription>Introduce los detalles del cliente que solicita la cotización.</CardDescription>
               </CardHeader>
               <CardContent className="grid md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="clientName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Nombre Completo</FormLabel>
                     <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -126,7 +127,7 @@ export function QuotationForm() {
                 )} />
                 <FormField control={form.control} name="clientPhone" render={({ field }) => (
                   <FormItem className="md:col-span-2">
-                    <FormLabel>Phone</FormLabel>
+                    <FormLabel>Teléfono</FormLabel>
                     <FormControl><Input type="tel" placeholder="555-123-4567" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
@@ -136,32 +137,32 @@ export function QuotationForm() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Project Details</CardTitle>
-                <CardDescription>Describe the project and specify materials and costs.</CardDescription>
+                <CardTitle>Detalles del Proyecto</CardTitle>
+                <CardDescription>Describe el proyecto y especifica los materiales y costos.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField control={form.control} name="projectDescription" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project Description</FormLabel>
-                    <FormControl><Textarea placeholder="e.g., Custom 3D printed phone case with logo..." {...field} rows={4} /></FormControl>
+                    <FormLabel>Descripción del Proyecto</FormLabel>
+                    <FormControl><Textarea placeholder="ej., Carcasa de teléfono impresa en 3D personalizada con logo..." {...field} rows={4} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
                 
                 <div>
-                  <h3 className="text-sm font-medium mb-2">Materials</h3>
+                  <h3 className="text-sm font-medium mb-2">Materiales</h3>
                   <div className="space-y-2">
                     {fields.map((field, index) => (
                       <div key={field.id} className="flex gap-2 items-start">
                         <FormField control={form.control} name={`materials.${index}.item`} render={({ field }) => (
                           <FormItem className="flex-1">
-                            <FormControl><Input placeholder="e.g., PLA Filament" {...field} /></FormControl>
+                            <FormControl><Input placeholder="ej., Filamento PLA" {...field} /></FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />
                         <FormField control={form.control} name={`materials.${index}.cost`} render={({ field }) => (
                           <FormItem className="w-28">
-                             <FormControl><Input type="number" placeholder="Cost" {...field} /></FormControl>
+                             <FormControl><Input type="number" placeholder="Costo" {...field} /></FormControl>
                              <FormMessage />
                           </FormItem>
                         )} />
@@ -170,24 +171,24 @@ export function QuotationForm() {
                     ))}
                   </div>
                   <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ item: '', cost: 0 })}>
-                    Add Material
+                    Añadir Material
                   </Button>
                 </div>
 
                 <FormField control={form.control} name="deliveryDate" render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Estimated Delivery Date</FormLabel>
+                    <FormLabel>Fecha de Entrega Estimada</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, 'PPP') : <span>Pick a date</span>}
+                            {field.value ? format(field.value, 'PPP', { locale: es }) : <span>Elige una fecha</span>}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
+                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es} />
                       </PopoverContent>
                     </Popover>
                     <FormMessage />
@@ -195,9 +196,9 @@ export function QuotationForm() {
                 )} />
 
                 <div className="space-y-2">
-                  <Label htmlFor="files">Project Files</Label>
+                  <Label htmlFor="files">Archivos del Proyecto</Label>
                   <Input id="files" type="file" multiple />
-                  <p className="text-xs text-muted-foreground">Upload any relevant images, blueprints, or 3D models.</p>
+                  <p className="text-xs text-muted-foreground">Sube imágenes, planos o modelos 3D relevantes.</p>
                 </div>
               </CardContent>
             </Card>
@@ -208,23 +209,23 @@ export function QuotationForm() {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Sparkles className="text-primary" />
-                        AI Pricing Assistant
+                        Asistente de Precios con IA
                     </CardTitle>
-                    <CardDescription>Get an AI-powered pricing suggestion based on your materials.</CardDescription>
+                    <CardDescription>Obtén una sugerencia de precios con IA basada en tus materiales.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <Textarea 
-                        placeholder="Enter materials, e.g., 2kg PLA, 0.5L Resin, 1 hour laser cutting"
+                        placeholder="Introduce materiales, ej., 2kg PLA, 0.5L Resina, 1 hora de corte láser"
                         value={materialListForAI}
                         onChange={(e) => setMaterialListForAI(e.target.value)}
                     />
                     <Button type="button" className="w-full" onClick={handleSuggestPricing} disabled={isPricingLoading}>
-                        {isPricingLoading ? 'Generating...' : 'Suggest Price'}
+                        {isPricingLoading ? 'Generando...' : 'Sugerir Precio'}
                     </Button>
                     {pricingSuggestion && (
                         <Alert>
                             <Sparkles className="h-4 w-4" />
-                            <AlertTitle>Suggestion</AlertTitle>
+                            <AlertTitle>Sugerencia</AlertTitle>
                             <AlertDescription>{pricingSuggestion}</AlertDescription>
                         </Alert>
                     )}
@@ -234,9 +235,9 @@ export function QuotationForm() {
         </div>
 
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.back()}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Create Quotation'}
+            {isSubmitting ? 'Guardando...' : 'Crear Cotización'}
           </Button>
         </div>
       </form>

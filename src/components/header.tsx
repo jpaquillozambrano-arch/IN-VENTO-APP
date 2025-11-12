@@ -18,21 +18,21 @@ interface NavItem {
 }
 
 const shopNavItems: NavItem[] = [
-  { href: '/shop/dashboard', label: 'Dashboard', icon: Home },
-  { href: '/shop/quotations', label: 'Quotations', icon: FileClock },
-  { href: '/shop/contracts', label: 'Contracts', icon: FileText },
+  { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
+  { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
+  { href: '/shop/contracts', label: 'Contratos', icon: FileText },
 ];
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Active Contracts', icon: Factory },
+  { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
 ];
 
 const pageTitles: { [key: string]: string } = {
-  '/shop/dashboard': 'Dashboard',
-  '/shop/quotations': 'Quotations',
-  '/shop/quotations/new': 'New Quotation',
-  '/shop/contracts': 'Contracts',
-  '/workshop/dashboard': 'Active Contracts',
+  '/shop/dashboard': 'Panel de control',
+  '/shop/quotations': 'Cotizaciones',
+  '/shop/quotations/new': 'Nueva Cotización',
+  '/shop/contracts': 'Contratos',
+  '/workshop/dashboard': 'Contratos Activos',
 };
 
 export function Header() {
@@ -44,7 +44,7 @@ export function Header() {
       return pageTitles[pathname];
     }
     if (pathname.startsWith('/workshop/contracts/')) {
-      return 'Contract Details';
+      return 'Detalles del Contrato';
     }
     return 'InventoManager';
   }
@@ -58,7 +58,7 @@ export function Header() {
                 <SheetTrigger asChild>
                     <Button variant="outline" size="icon">
                         <Menu className="h-6 w-6" />
-                        <span className="sr-only">Toggle navigation menu</span>
+                        <span className="sr-only">Alternar menú de navegación</span>
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="flex flex-col">

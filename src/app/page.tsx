@@ -9,7 +9,7 @@ export default function LoginPage() {
   if (loading || user) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
-        <p>Loading...</p>
+        <p>Cargando...</p>
       </div>
     );
   }
