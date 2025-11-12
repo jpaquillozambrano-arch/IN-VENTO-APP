@@ -6,9 +6,9 @@ import { mockContracts, mockQuotations } from '@/lib/mock-data';
 import { FileClock, CircleDot, DollarSign } from 'lucide-react';
 import type { Contract, Quotation } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
-import { format, startOfMonth, getMonth } from 'date-fns';
+import { format, startOfMonth, getMonth, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description?: string }) => (
@@ -44,24 +44,37 @@ const capitalize = (s: string) => {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-const monthlySalesData = mockContracts
-  .filter(c => c.status === 'completed')
-  .reduce((acc, contract) => {
-    const month = getMonth(contract.deliveryDate);
-    const monthName = format(startOfMonth(contract.deliveryDate), 'MMM', { locale: es });
-    if (!acc[month]) {
-      acc[month] = { name: monthName, sales: 0 };
-    }
-    acc[month].sales += contract.totalAmount;
-    return acc;
-  }, [] as { name: string, sales: number }[])
-  .filter(Boolean)
-  .sort((a,b) => new Date(a.name + ' 1, 2024').getTime() - new Date(b.name + ' 1, 2024').getTime());
+// Data preparation for the chart
+const monthlyContractData = mockContracts.reduce((acc, contract) => {
+  const monthName = format(contract.deliveryDate, 'MMM', { locale: es });
+  
+  if (!acc[monthName]) {
+    acc[monthName] = { name: monthName, completed: 0, in_process: 0 };
+  }
+
+  if (contract.status === 'completed') {
+    acc[monthName].completed += contract.totalAmount;
+  } else if (contract.status === 'in_process') {
+    acc[monthName].in_process += contract.totalAmount;
+  }
+
+  return acc;
+}, {} as Record<string, { name: string; completed: number; in_process: number }>);
+
+const chartData = Object.values(monthlyContractData).sort((a, b) => {
+    const dateA = parse(a.name, 'MMM', new Date(), { locale: es });
+    const dateB = parse(b.name, 'MMM', new Date(), { locale: es });
+    return dateA.getTime() - dateB.getTime();
+});
 
 const chartConfig = {
-  sales: {
-    label: 'Ventas',
+  completed: {
+    label: 'Completados',
     color: 'hsl(var(--primary))',
+  },
+  in_process: {
+    label: 'En Proceso',
+    color: 'hsl(var(--destructive))',
   },
 } satisfies ChartConfig;
 
@@ -83,12 +96,12 @@ export default function ShopDashboard() {
       <div className="grid gap-8 mt-8 md:grid-cols-2">
         <Card>
             <CardHeader>
-                <CardTitle>Ventas Mensuales</CardTitle>
-                <CardDescription>Ingresos de proyectos completados por mes.</CardDescription>
+                <CardTitle>Ingresos por Contratos</CardTitle>
+                <CardDescription>Ingresos de contratos completados y en proceso por mes.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
-                    <BarChart accessibilityLayer data={monthlySalesData}>
+                    <BarChart accessibilityLayer data={chartData} stackOffset="sign">
                         <CartesianGrid vertical={false} />
                         <XAxis
                             dataKey="name"
@@ -100,7 +113,9 @@ export default function ShopDashboard() {
                           tickFormatter={(value) => `$${value / 1000}k`}
                         />
                         <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} stackId="a" />
+                        <Bar dataKey="in_process" fill="var(--color-in_process)" radius={[4, 4, 0, 0]} stackId="a" />
                     </BarChart>
                 </ChartContainer>
             </CardContent>
@@ -112,7 +127,7 @@ export default function ShopDashboard() {
             </CardHeader>
             <CardContent className="p-0">
                 <div className="divide-y divide-border">
-                    {mockContracts.slice(0, 4).map(item => (
+                    {[...mockContracts].sort((a,b) => b.deliveryDate.getTime() - a.deliveryDate.getTime()).slice(0, 4).map(item => (
                         <div key={item.id} className="p-4 flex items-center justify-between hover:bg-muted/50">
                             <div>
                                 <p className="font-medium">{item.projectDescription}</p>
