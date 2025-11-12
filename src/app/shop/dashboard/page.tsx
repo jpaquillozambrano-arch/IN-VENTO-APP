@@ -1,15 +1,19 @@
 'use client'
 
+import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { mockContracts, mockQuotations } from '@/lib/mock-data';
-import { FileClock, CircleDot, DollarSign } from 'lucide-react';
+import { FileClock, CircleDot, DollarSign, List, X } from 'lucide-react';
 import type { Contract, Quotation } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
-import { format, parse } from 'date-fns';
+import { format, parse, getMonth } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description?: string }) => (
     <Card>
@@ -23,7 +27,6 @@ const StatCard = ({ title, value, icon: Icon, description }: { title: string, va
         </CardContent>
     </Card>
 );
-
 
 const getStatusBadgeVariant = (status: Quotation['status'] | Contract['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
     switch (status) {
@@ -92,6 +95,36 @@ export default function ShopDashboard() {
   const activeContracts = mockContracts.filter(c => c.status === 'in_process').length;
   const totalRevenue = mockContracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
 
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogData, setDialogData] = useState<{ title: string, contracts: Contract[] }>({ title: '', contracts: [] });
+
+  const handleBarClick = (data: any, type: 'completed' | 'failed' | 'total') => {
+    const monthIndex = parse(data.name, 'MMM', new Date(), { locale: es }).getMonth();
+    
+    let title = '';
+    let filteredContracts: Contract[] = [];
+
+    const contractsInMonth = mockContracts.filter(c => getMonth(c.deliveryDate) === monthIndex);
+
+    switch(type) {
+      case 'completed':
+        title = `Contratos Entregados en ${data.name}`;
+        filteredContracts = contractsInMonth.filter(c => c.status === 'completed');
+        break;
+      case 'failed':
+        title = `Contratos Fallidos en ${data.name}`;
+        filteredContracts = contractsInMonth.filter(c => c.status === 'failed');
+        break;
+      case 'total':
+        title = `Todas las Ventas en ${data.name}`;
+        filteredContracts = contractsInMonth.filter(c => c.status === 'completed' || c.status === 'failed');
+        break;
+    }
+    
+    setDialogData({ title, contracts: filteredContracts });
+    setIsDialogOpen(true);
+  };
+
   return (
     <>
       <PageHeader title="Panel de control" description="Un resumen de la actividad de tu tienda." />
@@ -105,7 +138,7 @@ export default function ShopDashboard() {
         <Card>
             <CardHeader>
                 <CardTitle>Rendimiento de Contratos</CardTitle>
-                <CardDescription>Ventas totales, contratos entregados y fallidos por mes.</CardDescription>
+                <CardDescription>Ventas totales, contratos entregados y fallidos por mes. Haz clic en las barras para ver detalles.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[250px] w-full">
@@ -122,9 +155,9 @@ export default function ShopDashboard() {
                         />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <ChartLegend content={<ChartLegendContent />} />
-                        <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="failed" fill="var(--color-failed)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="total" fill="var(--color-total)" radius={[4, 4, 0, 0]} onClick={(data) => handleBarClick(data, 'total')} cursor="pointer" />
+                        <Bar dataKey="completed" fill="var(--color-completed)" radius={[4, 4, 0, 0]} onClick={(data) => handleBarClick(data, 'completed')} cursor="pointer" />
+                        <Bar dataKey="failed" fill="var(--color-failed)" radius={[4, 4, 0, 0]} onClick={(data) => handleBarClick(data, 'failed')} cursor="pointer" />
                     </BarChart>
                 </ChartContainer>
             </CardContent>
@@ -151,6 +184,56 @@ export default function ShopDashboard() {
             </CardContent>
         </Card>
       </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{dialogData.title}</DialogTitle>
+            <DialogDescription>
+              Una lista de todos los contratos para la categoría y mes seleccionados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Cliente</TableHead>
+                  <TableHead>Proyecto</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Monto</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dialogData.contracts.length > 0 ? (
+                  dialogData.contracts.map((contract) => (
+                    <TableRow key={contract.id}>
+                      <TableCell>{contract.client.name}</TableCell>
+                      <TableCell>{contract.projectDescription}</TableCell>
+                      <TableCell>
+                        <Badge variant={getStatusBadgeVariant(contract.status)}>
+                          {capitalize(contract.status)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">${contract.totalAmount.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center">
+                      No hay contratos que mostrar.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
