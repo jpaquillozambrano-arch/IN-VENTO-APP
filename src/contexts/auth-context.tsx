@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -34,29 +34,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(JSON.parse(storedUser));
       }
       
-      let storedUsers: User[] = [];
       const storedUsersRaw = localStorage.getItem('invento-users');
-
       if (storedUsersRaw) {
-        storedUsers = JSON.parse(storedUsersRaw);
-      }
-
-      // Ensure data integrity, especially after code changes.
-      // If the admin user from storage doesn't have a password, reset the users list.
-      const adminFromStorage = storedUsers.find(u => u.email === 'admin@invento.com');
-      if (storedUsers.length === 0 || !adminFromStorage || !adminFromStorage.password) {
-        localStorage.setItem('invento-users', JSON.stringify(initialUsers));
-        setUsers(initialUsers);
+        setUsers(JSON.parse(storedUsersRaw));
       } else {
-        setUsers(storedUsers);
+        // If no users in storage, start with the initial mock data
+        setUsers(initialUsers);
+        localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       }
-
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
-      // Clear corrupted storage and reset to initial state
-      localStorage.removeItem('invento-user');
-      localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+      // If storage is corrupted, reset to initial state
       setUsers(initialUsers);
+      localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+      localStorage.removeItem('invento-user');
     }
     setLoading(false);
   }, []);
@@ -85,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
-      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
+      const canAccessWorkshop = user.designations.includes('taller');
       const canAccessAdminUsers = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
@@ -99,11 +90,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [user, loading, pathname, router]);
-
-  const updateUserInStorage = (updatedUsers: User[]) => {
-    setUsers(updatedUsers);
-    localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
-  }
 
   const login = (email: string, password?: string) => {
     const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -133,12 +119,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: `user-${Date.now()}`,
     };
     const updatedUsers = [...users, userWithId];
-    updateUserInStorage(updatedUsers);
+    setUsers(updatedUsers);
+    localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   };
 
   const updateUser = (updatedUser: User) => {
     const updatedUsers = users.map(u => u.id === updatedUser.id ? updatedUser : u);
-    updateUserInStorage(updatedUsers);
+    setUsers(updatedUsers);
+    localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
+    
     if (user && user.id === updatedUser.id) {
         setUser(updatedUser);
         localStorage.setItem('invento-user', JSON.stringify(updatedUser));
@@ -147,7 +136,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const deleteUser = (userId: string) => {
     const updatedUsers = users.filter(u => u.id !== userId);
-    updateUserInStorage(updatedUsers);
+    setUsers(updatedUsers);
+    localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   };
 
 
