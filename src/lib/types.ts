@@ -7,6 +7,7 @@ export type User = {
   email: string;
   role: UserRole;
   designations: UserDesignation[];
+  password?: string;
   location?: string; // This can be deprecated or used for a primary location display
 };
 

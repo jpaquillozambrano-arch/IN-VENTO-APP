@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 interface AuthContextType {
   user: User | null;
   users: User[];
-  login: (email: string) => void;
+  login: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
   addUser: (user: Omit<User, 'id'>) => void;
@@ -102,11 +102,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   }
 
-  const login = (email: string) => {
+  const login = (email: string, password?: string) => {
     // Find the user by email
     const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
-    if (userToLogin) {
+    if (userToLogin && userToLogin.password === password) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
       router.push(getDashboardRoute(userToLogin));

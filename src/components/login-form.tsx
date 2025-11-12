@@ -11,13 +11,15 @@ export function LoginForm() {
   const { login } = useAuth();
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [email, setEmail] = useState('admin@invento.com');
+  const [password, setPassword] = useState('password123');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
     // Simulate network delay
     setTimeout(() => {
-      login(email);
+      login(email, password);
+      setIsLoggingIn(false);
     }, 500);
   };
 
@@ -42,7 +44,13 @@ export function LoginForm() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" defaultValue="password" required />
+              <Input 
+                id="password" 
+                type="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required 
+              />
             </div>
           </div>
           <Button type="submit" className="w-full" disabled={isLoggingIn}>
