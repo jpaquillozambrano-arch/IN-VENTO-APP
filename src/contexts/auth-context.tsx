@@ -12,7 +12,7 @@ interface AuthContextType {
   login: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
-  addUser: (user: Omit<User, 'id'>) => void;
+  addUser: (user: Omit<User, 'id' | 'password'> & { password?: string }) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
 }
@@ -33,25 +33,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedUser) {
         setUser(JSON.parse(storedUser));
       }
-      const storedUsers = localStorage.getItem('invento-users');
-      if (storedUsers) {
-        const parsedUsers = JSON.parse(storedUsers);
-        // Ensure the initial admin user always exists if storage is empty or tampered with
-        if (!parsedUsers.some((u: User) => u.role === 'admin')) {
-          const mergedUsers = [...parsedUsers, ...initialUsers.filter(iu => !parsedUsers.some((pu: User) => pu.id === iu.id))];
-          localStorage.setItem('invento-users', JSON.stringify(mergedUsers));
-          setUsers(mergedUsers);
-        } else {
-          setUsers(parsedUsers);
-        }
-      } else {
+      
+      let storedUsers: User[] = [];
+      const storedUsersRaw = localStorage.getItem('invento-users');
+
+      if (storedUsersRaw) {
+        storedUsers = JSON.parse(storedUsersRaw);
+      }
+
+      // Ensure data integrity, especially after code changes.
+      // If the admin user from storage doesn't have a password, reset the users list.
+      const adminFromStorage = storedUsers.find(u => u.email === 'admin@invento.com');
+      if (storedUsers.length === 0 || !adminFromStorage || !adminFromStorage.password) {
         localStorage.setItem('invento-users', JSON.stringify(initialUsers));
         setUsers(initialUsers);
+      } else {
+        setUsers(storedUsers);
       }
+
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
+      // Clear corrupted storage and reset to initial state
       localStorage.removeItem('invento-user');
-      localStorage.removeItem('invento-users');
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       setUsers(initialUsers);
     }
@@ -82,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
-      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
+      const canAccessWorkshop = user.designations.includes('taller');
       const canAccessAdminUsers = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
@@ -103,7 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const login = (email: string, password?: string) => {
-    // Find the user by email
     const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
     if (userToLogin && userToLogin.password === password) {
@@ -125,8 +127,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const addUser = (newUser: Omit<User, 'id'>) => {
-    const userWithId = { ...newUser, id: `user-${Date.now()}` };
+  const addUser = (newUser: Omit<User, 'id' | 'password'> & { password?: string }) => {
+    const userWithId: User = { 
+        ...newUser, 
+        id: `user-${Date.now()}`,
+        password: newUser.password || 'password123'
+    };
     const updatedUsers = [...users, userWithId];
     updateUserInStorage(updatedUsers);
   };
@@ -134,7 +140,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = (updatedUser: User) => {
     const updatedUsers = users.map(u => u.id === updatedUser.id ? updatedUser : u);
     updateUserInStorage(updatedUsers);
-    // If the logged-in user is the one being updated, update their session too
     if (user && user.id === updatedUser.id) {
         setUser(updatedUser);
         localStorage.setItem('invento-user', JSON.stringify(updatedUser));
