@@ -14,6 +14,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description?: string }) => (
     <Card>
@@ -91,8 +92,8 @@ const chartConfig = {
 
 
 export default function ShopDashboard() {
-  const pendingQuotations = mockQuotations.filter(q => q.status === 'pending').length;
-  const activeContracts = mockContracts.filter(c => c.status === 'in_process').length;
+  const pendingQuotations = mockQuotations.filter(q => q.status === 'pending');
+  const activeContracts = mockContracts.filter(c => c.status === 'in_process');
   const totalRevenue = mockContracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
 
   const [isContractsDialogOpen, setIsContractsDialogOpen] = useState(false);
@@ -100,6 +101,10 @@ export default function ShopDashboard() {
   
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+  const [isListDialogOpen, setIsListDialogOpen] = useState(false);
+  const [listDialogData, setListDialogData] = useState<{ title: string; items: (Quotation | Contract)[], type: 'quotation' | 'contract' } | null>(null);
+
 
   const handleBarClick = (data: any, type: 'completed' | 'failed' | 'total') => {
     const monthIndex = parse(data.name, 'MMM', new Date(), { locale: es }).getMonth();
@@ -133,13 +138,34 @@ export default function ShopDashboard() {
     setIsClientDialogOpen(true);
   }
 
+  const handleStatCardClick = (type: 'pendingQuotations' | 'activeContracts') => {
+    if (type === 'pendingQuotations') {
+      setListDialogData({
+        title: 'Cotizaciones Pendientes',
+        items: pendingQuotations,
+        type: 'quotation'
+      });
+    } else if (type === 'activeContracts') {
+      setListDialogData({
+        title: 'Contratos Activos',
+        items: activeContracts,
+        type: 'contract'
+      });
+    }
+    setIsListDialogOpen(true);
+  };
+
   return (
     <>
       <PageHeader title="Panel de control" description="Un resumen de la actividad de tu tienda." />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatCard title="Ingresos Totales" value={`$${totalRevenue.toLocaleString()}`} icon={DollarSign} description="De proyectos completados" />
-        <StatCard title="Contratos Activos" value={activeContracts} icon={CircleDot} description="Proyectos actualmente en taller" />
-        <StatCard title="Cotizaciones Pendientes" value={pendingQuotations} icon={FileClock} description="Esperando aprobación del cliente"/>
+        <div onClick={() => handleStatCardClick('activeContracts')} className="cursor-pointer">
+          <StatCard title="Contratos Activos" value={activeContracts.length} icon={CircleDot} description="Proyectos actualmente en taller" />
+        </div>
+        <div onClick={() => handleStatCardClick('pendingQuotations')} className="cursor-pointer">
+          <StatCard title="Cotizaciones Pendientes" value={pendingQuotations.length} icon={FileClock} description="Esperando aprobación del cliente"/>
+        </div>
       </div>
 
       <div className="grid gap-8 mt-8 md:grid-cols-2">
@@ -193,6 +219,7 @@ export default function ShopDashboard() {
         </Card>
       </div>
 
+      {/* Dialog for Chart Bars */}
       <Dialog open={isContractsDialogOpen} onOpenChange={setIsContractsDialogOpen}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
@@ -247,6 +274,7 @@ export default function ShopDashboard() {
         </DialogContent>
       </Dialog>
       
+      {/* Dialog for Client Details */}
       <Dialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -276,6 +304,87 @@ export default function ShopDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Dialog for Stat Cards */}
+      <Dialog open={isListDialogOpen} onOpenChange={setIsListDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{listDialogData?.title}</DialogTitle>
+            <DialogDescription>
+              Una lista de todos los elementos para la categoría seleccionada.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-y-auto">
+            <Table>
+                {listDialogData?.type === 'quotation' && (
+                    <>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Cliente</TableHead>
+                                <TableHead>Proyecto</TableHead>
+                                <TableHead>Estado</TableHead>
+                                <TableHead className="text-right">Precio</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {(listDialogData.items as Quotation[]).map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell>
+                                        <Button variant="link" className="p-0 h-auto" onClick={() => handleClientClick(item.client)}>
+                                            {item.client.name}
+                                        </Button>
+                                    </TableCell>
+                                    <TableCell>{item.projectDescription}</TableCell>
+                                    <TableCell><Badge variant={getStatusBadgeVariant(item.status)}>{capitalize(item.status)}</Badge></TableCell>
+                                    <TableCell className="text-right">${item.totalPrice.toFixed(2)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </>
+                )}
+                {listDialogData?.type === 'contract' && (
+                    <>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Cliente</TableHead>
+                                <TableHead>Proyecto</TableHead>
+                                <TableHead>Estado</TableHead>
+                                <TableHead className="text-right">Monto</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {(listDialogData.items as Contract[]).map((item) => (
+                                <TableRow key={item.id}>
+                                    <TableCell>
+                                        <Button variant="link" className="p-0 h-auto" onClick={() => handleClientClick(item.client)}>
+                                            {item.client.name}
+                                        </Button>
+                                    </TableCell>
+                                    <TableCell>{item.projectDescription}</TableCell>
+                                    <TableCell><Badge variant={getStatusBadgeVariant(item.status)}>{capitalize(item.status)}</Badge></TableCell>
+                                    <TableCell className="text-right">${item.totalAmount.toFixed(2)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </>
+                )}
+                 {(!listDialogData?.items || listDialogData.items.length === 0) && (
+                    <TableBody>
+                        <TableRow>
+                            <TableCell colSpan={4} className="text-center">
+                            No hay elementos que mostrar.
+                            </TableCell>
+                        </TableRow>
+                    </TableBody>
+                 )}
+            </Table>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsListDialogOpen(false)}>
+              Cerrar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
