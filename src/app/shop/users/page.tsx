@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -29,9 +30,11 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader title="Usuarios" description="Administra los usuarios de tu organización.">
-        <Button>
-          <PlusCircle className="mr-2" />
-          Añadir Usuario
+        <Button asChild>
+          <Link href="/shop/users/new">
+            <PlusCircle className="mr-2" />
+            Añadir Usuario
+          </Link>
         </Button>
       </PageHeader>
       <Card>

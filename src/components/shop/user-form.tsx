@@ -1,0 +1,123 @@
+'use client';
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useRouter } from 'next/navigation';
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const userFormSchema = z.object({
+  name: z.string().min(1, 'El nombre es obligatorio'),
+  email: z.string().email('Dirección de correo electrónico no válida'),
+  password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+  role: z.enum(['shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
+  location: z.string().optional(),
+});
+
+type UserFormValues = z.infer<typeof userFormSchema>;
+
+export function UserForm() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      location: '',
+    },
+  });
+
+  const onSubmit = (data: UserFormValues) => {
+    setIsSubmitting(true);
+    console.log(data); // In real app, this would be an API call to create the user
+    toast({
+      title: 'Usuario Creado',
+      description: `El usuario ${data.name} ha sido creado con el rol de ${data.role}.`,
+    });
+    // Simulate API call
+    setTimeout(() => {
+      setIsSubmitting(false);
+      router.push('/shop/users');
+    }, 1000);
+  };
+
+  return (
+    <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+            <CardTitle>Detalles del Usuario</CardTitle>
+            <CardDescription>Introduce la información del nuevo usuario y asígnale un rol.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField control={form.control} name="name" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nombre Completo</FormLabel>
+                        <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                    <FormField control={form.control} name="email" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl><Input type="email" placeholder="usuario@example.com" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                    <FormField control={form.control} name="password" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Contraseña</FormLabel>
+                        <FormControl><Input type="password" placeholder="********" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                     <FormField control={form.control} name="role" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Rol</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona un rol" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="shop">Tienda</SelectItem>
+                                    <SelectItem value="workshop">Taller</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="location" render={({ field }) => (
+                    <FormItem className="md:col-span-2">
+                        <FormLabel>Ubicación (Opcional)</FormLabel>
+                        <FormControl><Input placeholder="ej. New York" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )} />
+                </div>
+                
+                <div className="flex justify-end gap-2 pt-4">
+                    <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? 'Guardando...' : 'Crear Usuario'}
+                    </Button>
+                </div>
+            </form>
+            </Form>
+        </CardContent>
+    </Card>
+  );
+}

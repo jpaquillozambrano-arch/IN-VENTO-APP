@@ -38,6 +38,7 @@ const pageTitles: { [key: string]: string } = {
   '/shop/quotations/new': 'Nueva Cotización',
   '/shop/contracts': 'Contratos',
   '/shop/users': 'Usuarios',
+  '/shop/users/new': 'Añadir Usuario',
   '/workshop/dashboard': 'Contratos Activos',
 };
 
