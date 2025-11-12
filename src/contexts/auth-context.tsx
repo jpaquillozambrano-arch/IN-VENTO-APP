@@ -42,15 +42,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isShopRoute = pathname.startsWith('/shop');
     const isWorkshopRoute = pathname.startsWith('/workshop');
 
+    const getDashboardRoute = (role: UserRole | undefined) => {
+        if (role === 'shop' || role === 'admin') return '/shop/dashboard';
+        if (role === 'workshop') return '/workshop/dashboard';
+        return '/';
+    }
+
     if (!user && !isAuthPage) {
       router.push('/');
     } else if (user) {
       if (isAuthPage) {
-        router.push(user.role === 'shop' ? '/shop/dashboard' : '/workshop/dashboard');
+        router.push(getDashboardRoute(user.role));
       } else if (user.role === 'shop' && isWorkshopRoute) {
         router.push('/shop/dashboard');
       } else if (user.role === 'workshop' && isShopRoute) {
         router.push('/workshop/dashboard');
+      } else if (user.role === 'admin' && isWorkshopRoute) {
+        router.push('/shop/dashboard');
       }
     }
   }, [user, loading, pathname, router]);
@@ -61,7 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userToLogin) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
-      router.push(role === 'shop' ? '/shop/dashboard' : '/workshop/dashboard');
+      if (role === 'shop' || role === 'admin') {
+        router.push('/shop/dashboard');
+      } else {
+        router.push('/workshop/dashboard');
+      }
     }
   };
 

@@ -39,7 +39,7 @@ export function MainSidebar() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
-  const navItems = user?.role === 'shop' ? shopNavItems : workshopNavItems;
+  const navItems = user?.role === 'workshop' ? workshopNavItems : shopNavItems;
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 bg-card border-r">

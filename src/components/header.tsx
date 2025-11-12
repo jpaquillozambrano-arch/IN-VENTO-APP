@@ -49,7 +49,7 @@ export function Header() {
     return 'InventoManager';
   }
 
-  const navItems = user?.role === 'shop' ? shopNavItems : workshopNavItems;
+  const navItems = user?.role === 'workshop' ? workshopNavItems : shopNavItems;
 
   return (
     <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6 md:justify-end">

@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/auth-context';
 import type { UserRole } from '@/lib/types';
 
 export function LoginForm() {
-  const [role, setRole] = useState<UserRole>('shop');
+  const [role, setRole] = useState<UserRole>('admin');
   const { login } = useAuth();
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -34,14 +34,23 @@ export function LoginForm() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="user@example.com" defaultValue="demo@invento.com" required />
+              <Input id="email" type="email" placeholder="user@example.com" defaultValue="admin@invento.com" required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" defaultValue="password" required />
             </div>
           </div>
-          <RadioGroup defaultValue="shop" onValueChange={(value: UserRole) => setRole(value)} className="grid grid-cols-2 gap-4">
+          <RadioGroup defaultValue="admin" onValueChange={(value: UserRole) => setRole(value)} className="grid grid-cols-3 gap-4">
+            <div>
+              <RadioGroupItem value="admin" id="admin" className="peer sr-only" />
+              <Label
+                htmlFor="admin"
+                className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+              >
+                Admin
+              </Label>
+            </div>
             <div>
               <RadioGroupItem value="shop" id="shop" className="peer sr-only" />
               <Label

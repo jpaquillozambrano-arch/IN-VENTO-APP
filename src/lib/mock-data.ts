@@ -3,6 +3,7 @@ import type { User, Quotation, Contract, UserRole } from './types';
 export const mockUsers: User[] = [
   { id: 'user-shop-1', name: 'Main Street Shop', email: 'shop@invento.com', role: 'shop', location: 'New York' },
   { id: 'user-workshop-1', name: 'Downtown Workshop', email: 'workshop@invento.com', role: 'workshop', location: 'New York' },
+  { id: 'user-admin-1', name: 'Admin User', email: 'admin@invento.com', role: 'admin' },
 ];
 
 export const mockQuotations: Quotation[] = [
