@@ -1,0 +1,67 @@
+'use client'
+
+import { useAuth } from '@/contexts/auth-context';
+import { PageHeader } from '@/components/page-header';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { getContractsForWorkshop } from '@/lib/mock-data';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { formatDistanceToNowStrict } from 'date-fns';
+import { ArrowRight } from 'lucide-react';
+
+export default function WorkshopDashboard() {
+  const { user } = useAuth();
+  
+  const contracts = user ? getContractsForWorkshop(user.id) : [];
+
+  const activeContracts = contracts
+    .filter(c => c.status === 'in_process')
+    .sort((a, b) => a.deliveryDate.getTime() - b.deliveryDate.getTime());
+
+  const getTimeRemaining = (date: Date) => {
+    const remaining = formatDistanceToNowStrict(date, { addSuffix: true });
+    return remaining.includes('ago') ? 'Overdue' : remaining;
+  }
+
+  return (
+    <>
+      <PageHeader title="Active Contracts" description="Here are the projects assigned to your workshop." />
+      {activeContracts.length > 0 ? (
+        <div className="grid gap-6">
+          {activeContracts.map((contract) => (
+            <Card key={contract.id} className="hover:shadow-md transition-shadow">
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="font-headline text-lg">{contract.projectDescription}</CardTitle>
+                    <CardDescription>For: {contract.client.name}</CardDescription>
+                  </div>
+                   <Badge variant="outline" className="shrink-0">
+                     Due {getTimeRemaining(contract.deliveryDate)}
+                   </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="flex justify-between items-center">
+                <div>
+                    <p className="text-sm text-muted-foreground">Contract ID: <span className="font-mono">{contract.id}</span></p>
+                    <p className="text-sm text-muted-foreground">Shop: {contract.shopLocation}</p>
+                </div>
+                <Button asChild variant="outline">
+                  <Link href={`/workshop/contracts/${contract.id}`}>
+                    View Details <ArrowRight className="ml-2" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed">
+            <CardTitle>No Active Contracts</CardTitle>
+            <CardDescription className="mt-2">There are no projects assigned to you at the moment.</CardDescription>
+        </Card>
+      )}
+    </>
+  );
+}

@@ -1,0 +1,184 @@
+'use client';
+
+import { useParams, useRouter } from 'next/navigation';
+import { findContractById } from '@/lib/mock-data';
+import { PageHeader } from '@/components/page-header';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ArrowLeft, CheckCircle, Clock, Upload, User, FileText, Image as ImageIcon, Tool, Wrench } from 'lucide-react';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import Image from 'next/image';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useState } from 'react';
+
+const placeholderImageMap = new Map(PlaceHolderImages.map(p => [p.id, p]));
+
+export default function ContractDetailsPage() {
+  const router = useRouter();
+  const params = useParams();
+  const { toast } = useToast();
+  const contractId = typeof params.id === 'string' ? params.id : '';
+  const contract = findContractById(contractId);
+  const [isCompleting, setIsCompleting] = useState(false);
+
+  if (!contract) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-center">
+        <FileText className="w-16 h-16 text-muted-foreground mb-4"/>
+        <h2 className="text-2xl font-bold">Contract Not Found</h2>
+        <p className="text-muted-foreground">The contract with ID "{contractId}" could not be found.</p>
+        <Button onClick={() => router.back()} className="mt-4">Go Back</Button>
+      </div>
+    );
+  }
+
+  const handleMarkAsComplete = () => {
+    setIsCompleting(true);
+    // Simulate API call to update status
+    setTimeout(() => {
+      toast({
+        title: "Project Completed!",
+        description: `Contract ${contract.id} has been marked as completed.`
+      });
+      router.push('/workshop/dashboard');
+      setIsCompleting(false);
+    }, 1000);
+  }
+
+  const projectFiles = contract.files.map(id => placeholderImageMap.get(id)).filter(Boolean);
+  const progressPhotos = contract.progressPhotos.map(id => placeholderImageMap.get(id)).filter(Boolean);
+
+  return (
+    <>
+      <PageHeader title="Contract Details" description={`Viewing contract ${contract.id}`}>
+        <Button variant="outline" onClick={() => router.back()}>
+          <ArrowLeft className="mr-2" /> Back to Dashboard
+        </Button>
+      </PageHeader>
+      <div className="grid gap-8 md:grid-cols-3">
+        <div className="md:col-span-2 space-y-8">
+          <Card>
+            <CardHeader>
+              <CardTitle>{contract.projectDescription}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {projectFiles.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><ImageIcon/> Project Files</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    {projectFiles.map((file) => file && (
+                      <a key={file.id} href={file.imageUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border hover:opacity-80 transition-opacity">
+                         <Image
+                            src={file.imageUrl}
+                            alt={file.description}
+                            width={600}
+                            height={400}
+                            data-ai-hint={file.imageHint}
+                            className="aspect-video object-cover"
+                         />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+               {contract.status === 'in_process' ? (
+                <Alert>
+                    <Clock className="h-4 w-4" />
+                    <AlertTitle>In Process</AlertTitle>
+                    <AlertDescription>
+                        This project is due on {format(contract.deliveryDate, 'MMMM d, yyyy')}.
+                    </AlertDescription>
+                </Alert>
+               ) : (
+                <Alert variant="default" className="bg-primary/10 border-primary/20">
+                    <CheckCircle className="h-4 w-4 text-primary" />
+                    <AlertTitle className="text-primary">Completed</AlertTitle>
+                    <AlertDescription className="text-primary/90">
+                        This project was completed.
+                    </AlertDescription>
+                </Alert>
+               )}
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Wrench/> Progress Update</CardTitle>
+              <CardDescription>Log materials used, procedures, and upload photos of your progress.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+               <div>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><Tool/> Used Materials</h3>
+                  <Textarea defaultValue={contract.usedMaterials.join('\n')} placeholder="List materials used, e.g., PLA Filament - 200g..."/>
+               </div>
+                <div>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><Wrench/> Procedures</h3>
+                  <Textarea defaultValue={contract.procedures.join('\n')} placeholder="Describe the steps taken, e.g., 3D printing at 0.2mm layer height..."/>
+               </div>
+                <div>
+                  <h3 className="font-semibold mb-2 flex items-center gap-2"><ImageIcon/> Progress Photos</h3>
+                  {progressPhotos.length > 0 && (
+                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+                        {progressPhotos.map((photo) => photo && (
+                          <div key={photo.id} className="rounded-lg overflow-hidden border">
+                              <Image
+                                src={photo.imageUrl}
+                                alt={photo.description}
+                                width={600}
+                                height={400}
+                                data-ai-hint={photo.imageHint}
+                                className="aspect-video object-cover"
+                              />
+                          </div>
+                        ))}
+                      </div>
+                  )}
+                  <div className="flex items-center gap-2 p-4 border-2 border-dashed rounded-lg">
+                    <Upload className="text-muted-foreground"/>
+                    <Label htmlFor="progress-photo-upload" className="text-muted-foreground flex-1 cursor-pointer">
+                      Click to upload progress photos
+                    </Label>
+                    <Input id="progress-photo-upload" type="file" className="sr-only"/>
+                  </div>
+               </div>
+            </CardContent>
+            <CardFooter>
+                <Button>Save Progress</Button>
+            </CardFooter>
+          </Card>
+
+        </div>
+        <div className="md:col-span-1 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><User/> Client Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+                <p><strong>Name:</strong> {contract.client.name}</p>
+                <p><strong>Email:</strong> {contract.client.email}</p>
+                <p><strong>Phone:</strong> {contract.client.phone}</p>
+            </CardContent>
+          </Card>
+          {contract.status === 'in_process' && (
+             <Card className="bg-card">
+                <CardHeader>
+                <CardTitle>Finish Project</CardTitle>
+                <CardDescription>Once the work is done, mark it as complete.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                <Button className="w-full" onClick={handleMarkAsComplete} disabled={isCompleting}>
+                    {isCompleting ? 'Finalizing...' : 'Mark as Completed'}
+                </Button>
+                </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
