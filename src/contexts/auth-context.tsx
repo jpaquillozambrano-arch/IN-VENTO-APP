@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, UserRole, UserDesignation } from '@/lib/types';
+import type { User } from '@/lib/types';
 import { mockUsers as initialUsers } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -39,20 +39,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (storedUsersRaw) {
         usersFromStorage = JSON.parse(storedUsersRaw);
-      } else {
-        usersFromStorage = initialUsers;
-      }
-      
-      const usersWithPasswords = usersFromStorage.map(u => ({
+        // Ensure all users have at least a default password if created before the field existed.
+        const usersWithGuaranteedPasswords = usersFromStorage.map(u => ({
           ...u,
           password: u.password || 'password123'
-      }));
-
-      setUsers(usersWithPasswords);
-      localStorage.setItem('invento-users', JSON.stringify(usersWithPasswords));
+        }));
+        setUsers(usersWithGuaranteedPasswords);
+        // Resave to ensure data integrity for next session
+        localStorage.setItem('invento-users', JSON.stringify(usersWithGuaranteedPasswords));
+      } else {
+        // First time load or cleared storage, use initial mock data
+        setUsers(initialUsers);
+        localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+      }
 
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
+      // Fallback to initial data if storage is corrupt
       setUsers(initialUsers);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       localStorage.removeItem('invento-user');
@@ -100,10 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, loading, pathname, router]);
 
   const login = (email: string, password?: string) => {
-    const usersFromStorageRaw = localStorage.getItem('invento-users');
-    const currentUsers: User[] = usersFromStorageRaw ? JSON.parse(usersFromStorageRaw) : [];
-
-    const userToLogin = currentUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
     if (userToLogin && userToLogin.password === password) {
       setUser(userToLogin);
@@ -124,10 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const addUser = (newUser: Omit<User, 'id'>) => {
+  const addUser = (newUser: Omit<User, 'id'> & { password?: string }) => {
     const userWithId: User = { 
         ...newUser, 
         id: `user-${Date.now()}`,
+        password: newUser.password, // Ensure password from form is used
     };
     const updatedUsers = [...users, userWithId];
     setUsers(updatedUsers);
