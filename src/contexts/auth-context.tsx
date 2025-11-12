@@ -4,11 +4,12 @@ import type { User, UserRole, UserDesignation } from '@/lib/types';
 import { mockUsers as initialUsers } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
   users: User[];
-  login: (role: UserRole) => void;
+  login: (email: string) => void;
   logout: () => void;
   loading: boolean;
   addUser: (user: Omit<User, 'id'>) => void;
@@ -24,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const { toast } = useToast();
 
   useEffect(() => {
     try {
@@ -33,7 +35,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const storedUsers = localStorage.getItem('invento-users');
       if (storedUsers) {
-        setUsers(JSON.parse(storedUsers));
+        const parsedUsers = JSON.parse(storedUsers);
+        // Ensure the initial admin user always exists if storage is empty or tampered with
+        if (!parsedUsers.some((u: User) => u.role === 'admin')) {
+          const mergedUsers = [...parsedUsers, ...initialUsers.filter(iu => !parsedUsers.some((pu: User) => pu.id === iu.id))];
+          localStorage.setItem('invento-users', JSON.stringify(mergedUsers));
+          setUsers(mergedUsers);
+        } else {
+          setUsers(parsedUsers);
+        }
       } else {
         localStorage.setItem('invento-users', JSON.stringify(initialUsers));
         setUsers(initialUsers);
@@ -42,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Failed to parse from localStorage', error);
       localStorage.removeItem('invento-user');
       localStorage.removeItem('invento-users');
+      localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+      setUsers(initialUsers);
     }
     setLoading(false);
   }, []);
@@ -90,30 +102,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   }
 
-  const login = (role: UserRole) => {
-    const mockUsers = users;
-    // Let's find a user that matches the selected role for login simulation
-    let userToLogin = mockUsers.find(u => u.role === role);
-
-    // If no user for that role, try to find one with the designation if role is not admin
-    if (!userToLogin && role === 'shop') {
-        userToLogin = mockUsers.find(u => u.designations.includes('tienda'));
-    }
-    if (!userToLogin && role === 'workshop') {
-        userToLogin = mockUsers.find(u => u.designations.includes('taller'));
-    }
-
-    // As a last resort, if we are trying to log in as a non-admin but can't find one,
-    // let's not default to admin, as that would be a security issue.
-    // However, for the initial setup, we ensure there is an admin.
-    if (!userToLogin && role === 'admin') {
-      userToLogin = users.find(u => u.role === 'admin');
-    }
+  const login = (email: string) => {
+    // Find the user by email
+    const userToLogin = users.find(u => u.email.toLowerCase() === email.toLowerCase());
 
     if (userToLogin) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
       router.push(getDashboardRoute(userToLogin));
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Error de inicio de sesión',
+            description: 'El correo electrónico o la contraseña son incorrectos.',
+        });
     }
   };
 
@@ -132,6 +134,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = (updatedUser: User) => {
     const updatedUsers = users.map(u => u.id === updatedUser.id ? updatedUser : u);
     updateUserInStorage(updatedUsers);
+    // If the logged-in user is the one being updated, update their session too
+    if (user && user.id === updatedUser.id) {
+        setUser(updatedUser);
+        localStorage.setItem('invento-user', JSON.stringify(updatedUser));
+    }
   };
 
   const deleteUser = (userId: string) => {
