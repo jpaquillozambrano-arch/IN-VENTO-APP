@@ -34,14 +34,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(JSON.parse(storedUser));
       }
       
-      const storedUsersRaw = localStorage.getItem('invento-users');
+      let storedUsersRaw = localStorage.getItem('invento-users');
+      let usersFromStorage: User[] = [];
+
       if (storedUsersRaw) {
-        setUsers(JSON.parse(storedUsersRaw));
+        usersFromStorage = JSON.parse(storedUsersRaw);
       } else {
         // If no users in storage, start with the initial mock data
-        setUsers(initialUsers);
-        localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+        usersFromStorage = initialUsers;
       }
+      
+      // Ensure all users have a password, especially for data from older versions
+      const usersWithPasswords = usersFromStorage.map(u => {
+        if (!u.password) {
+            // Assign a default password if missing. The admin user should be predictable.
+            if(u.email === 'admin@invento.com') {
+                return {...u, password: 'password123'};
+            }
+        }
+        return u;
+      });
+
+      setUsers(usersWithPasswords);
+      localStorage.setItem('invento-users', JSON.stringify(usersWithPasswords));
+
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
       // If storage is corrupted, reset to initial state
@@ -76,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
-      const canAccessWorkshop = user.designations.includes('taller');
+      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
       const canAccessAdminUsers = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
