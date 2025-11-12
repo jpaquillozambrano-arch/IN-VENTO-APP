@@ -18,7 +18,7 @@ const userFormSchema = z.object({
   email: z.string().email('Dirección de correo electrónico no válida'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
   role: z.enum(['admin', 'shop', 'workshop'], { required_error: 'El rol es obligatorio' }),
-  location: z.string().optional(),
+  location: z.enum(['tienda', 'taller'], { required_error: 'La designación es obligatoria' }),
 });
 
 type UserFormValues = z.infer<typeof userFormSchema>;
@@ -34,7 +34,6 @@ export function UserForm() {
       name: '',
       email: '',
       password: '',
-      location: '',
     },
   });
 
@@ -102,11 +101,21 @@ export function UserForm() {
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                        <FormLabel>Ubicación (Opcional)</FormLabel>
-                        <FormControl><Input placeholder="ej. New York" {...field} /></FormControl>
-                        <FormMessage />
-                    </FormItem>
+                        <FormItem>
+                            <FormLabel>Designación</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Selecciona una designación" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    <SelectItem value="tienda">Tienda</SelectItem>
+                                    <SelectItem value="taller">Taller</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                        </FormItem>
                     )} />
                 </div>
                 
