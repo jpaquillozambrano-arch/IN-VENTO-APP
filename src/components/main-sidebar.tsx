@@ -48,12 +48,17 @@ export function MainSidebar() {
   if (user) {
     if (user.role === 'admin') {
       navItems = adminNavItems;
-    } else {
+    } else { // For 'shop' and 'workshop' roles
       if (user.designations.includes('tienda')) {
-        navItems.push(...shopNavItems);
+        navItems.push(...shopNavItems.filter(item => item.href !== '/shop/users')); // Exclude users for non-admins
       }
       if (user.designations.includes('taller')) {
-        navItems.push(...workshopNavItems);
+        // If they only have workshop, only show that. If they have both, it's already covered.
+        // We only add workshop items if they don't have shop access, or if we want to merge menus.
+        // For distinct sidebars based on roles, this logic works.
+        if (!user.designations.includes('tienda')) {
+            navItems = workshopNavItems;
+        }
       }
     }
   }

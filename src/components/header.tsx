@@ -53,17 +53,28 @@ export function Header() {
     if (pathname.startsWith('/workshop/contracts/')) {
       return 'Detalles del Contrato';
     }
+    if (pathname.startsWith('/shop/users/')) {
+        return 'Editar Usuario';
+    }
     return 'InventoManager';
   }
 
   let navItems: NavItem[] = [];
-  if (user?.role === 'admin') {
+  if (user) {
+    if (user.role === 'admin') {
       navItems = adminNavItems;
-  } else if (user?.role === 'shop') {
-      navItems = shopNavItems;
-  } else if (user?.role === 'workshop') {
-      navItems = workshopNavItems;
+    } else { // For 'shop' and 'workshop' roles
+      if (user.designations.includes('tienda')) {
+        navItems.push(...shopNavItems.filter(item => item.href !== '/shop/users'));
+      }
+      if (user.designations.includes('taller')) {
+        if (!user.designations.includes('tienda')) {
+          navItems = workshopNavItems;
+        }
+      }
+    }
   }
+
 
   return (
     <header className="flex h-16 items-center justify-between border-b bg-card px-4 md:px-6 md:justify-end">

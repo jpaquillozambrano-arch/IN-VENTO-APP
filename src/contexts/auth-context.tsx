@@ -35,6 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
+  const getDashboardRoute = (user: User | null): string => {
+      if (!user) return '/';
+      if (user.role === 'admin') return '/shop/dashboard';
+      if (user.designations.includes('tienda')) return '/shop/dashboard';
+      if (user.designations.includes('taller')) return '/workshop/dashboard';
+      return '/';
+  }
+
   useEffect(() => {
     if (loading) return;
 
@@ -42,28 +50,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isShopRoute = pathname.startsWith('/shop');
     const isWorkshopRoute = pathname.startsWith('/workshop');
 
-    const getDashboardRoute = (user: User | null): string => {
-        if (!user) return '/';
-        if (user.role === 'admin') return '/shop/dashboard';
-        if (user.designations.includes('tienda')) return '/shop/dashboard';
-        if (user.designations.includes('taller')) return '/workshop/dashboard';
-        return '/';
-    }
-
     if (!user && !isAuthPage) {
       router.push('/');
     } else if (user) {
       if (isAuthPage) {
         router.push(getDashboardRoute(user));
+        return;
       }
-
+      
       const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
       const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
+      const canAccessAdmin = user.role === 'admin';
 
       if (isShopRoute && !canAccessShop) {
         router.push(getDashboardRoute(user));
       }
       if (isWorkshopRoute && !canAccessWorkshop) {
+        router.push(getDashboardRoute(user));
+      }
+      // Specifically protect the users page
+      if (pathname.startsWith('/shop/users') && !canAccessAdmin) {
         router.push(getDashboardRoute(user));
       }
     }
@@ -75,13 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userToLogin) {
       setUser(userToLogin);
       localStorage.setItem('invento-user', JSON.stringify(userToLogin));
-      if (userToLogin.role === 'admin' || userToLogin.designations.includes('tienda')) {
-        router.push('/shop/dashboard');
-      } else if (userToLogin.designations.includes('taller')) {
-        router.push('/workshop/dashboard');
-      } else {
-         router.push('/');
-      }
+      router.push(getDashboardRoute(userToLogin));
     }
   };
 
