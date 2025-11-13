@@ -1,4 +1,5 @@
 
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -6,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { mockContracts } from '@/lib/mock-data';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { FileJson } from 'lucide-react';
+import { FileJson, PlusCircle } from 'lucide-react';
 
 export default function InvoicingPage() {
   const contractsToInvoice = mockContracts.filter(c => c.status === 'completed' || c.status === 'in_process');
@@ -16,7 +17,14 @@ export default function InvoicingPage() {
       <PageHeader
         title="Facturación"
         description="Genera facturas y boletas para los contratos completados o en curso."
-      />
+      >
+        <Button asChild>
+          <Link href="/shop/quotations/new">
+            <PlusCircle className="mr-2" />
+            Realizar Nueva Factura
+          </Link>
+        </Button>
+      </PageHeader>
       <Card>
         <CardContent className="p-0">
           <Table>
