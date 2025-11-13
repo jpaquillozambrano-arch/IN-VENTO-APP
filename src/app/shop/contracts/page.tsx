@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -6,6 +7,7 @@ import { mockContracts } from '@/lib/mock-data';
 import type { Contract } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { Button } from '@/components/ui/button';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -25,7 +27,11 @@ const capitalize = (s: string) => {
 export default function ContractsPage() {
   return (
     <>
-      <PageHeader title="Contratos" description="Rastrea todos tus contratos en curso y completados." />
+      <PageHeader title="Contratos" description="Rastrea todos tus contratos en curso y completados.">
+        <Button asChild>
+          <Link href="/shop/quotations/new">Nuevo Contrato</Link>
+        </Button>
+      </PageHeader>
       <Card>
         <CardContent className="p-0">
           <Table>
