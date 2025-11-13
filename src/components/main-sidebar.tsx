@@ -9,6 +9,7 @@ import {
   LogOut,
   Factory,
   Users,
+  FileJson,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -28,6 +29,7 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
+  { href: '/shop/invoicing', label: 'Facturación', icon: FileJson },
 ];
 
 const adminNavItems: NavItem[] = [
