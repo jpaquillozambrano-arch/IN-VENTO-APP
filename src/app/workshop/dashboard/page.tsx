@@ -12,7 +12,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { format, isSameDay, isBefore, startOfToday, isWithinInterval, addDays } from 'date-fns';
+import { format, isSameDay, isBefore, startOfToday, isWithinInterval, addDays, formatDistanceStrict } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { ArrowRight, Calendar as CalendarIcon, AlertTriangle, CheckCircle } from 'lucide-react';
 
@@ -25,7 +25,7 @@ const getPriorityClass = (date: Date): string => {
 }
 
 const getPriorityForList = (date: Date): 'destructive' | 'warning' | 'default' => {
-  const today = start_of_today();
+  const today = startOfToday();
   if (isBefore(date, today)) return 'destructive';
   if (isSameDay(date, today)) return 'destructive';
   if (isWithinInterval(date, { start: today, end: addDays(today, 7) })) return 'warning';
@@ -33,7 +33,7 @@ const getPriorityForList = (date: Date): 'destructive' | 'warning' | 'default' =
 };
 
 const PriorityBadge = ({ date }: { date: Date }) => {
-    const today = start_of_today();
+    const today = startOfToday();
     if (isBefore(date, today)) {
         return <Badge variant="destructive" className="flex-shrink-0"><AlertTriangle className="mr-1" /> Vencido</Badge>;
     }
@@ -46,9 +46,6 @@ const PriorityBadge = ({ date }: { date: Date }) => {
     }
     return <Badge variant="outline" className="flex-shrink_0">Vence el {format(date, 'd MMM', { locale: es })}</Badge>
 }
-
-// These imports were added because they were missing for the component's functionality
-import { start_of_today, formatDistanceStrict } from 'date-fns';
 
 export default function WorkshopDashboard() {
   const { user } = useAuth();
