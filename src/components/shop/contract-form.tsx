@@ -230,7 +230,7 @@ export function ContractForm() {
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : 'Realizar contrato'}
+            {isSubmitting ? 'Guardando...' : 'Realizar Contrato'}
           </Button>
         </div>
       </form>
