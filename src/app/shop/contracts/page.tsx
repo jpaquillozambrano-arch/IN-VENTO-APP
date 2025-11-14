@@ -1,13 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { mockContracts } from '@/lib/mock-data';
 import type { Contract } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/auth-context';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -25,6 +27,8 @@ const capitalize = (s: string) => {
 }
 
 export default function ContractsPage() {
+  const { contracts } = useAuth();
+  
   return (
     <>
       <PageHeader title="Contratos" description="Rastrea todos tus contratos en curso y completados.">
@@ -46,7 +50,7 @@ export default function ContractsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockContracts.map((contract) => (
+              {contracts.map((contract) => (
                 <TableRow key={contract.id}>
                   <TableCell className="font-mono">{contract.id}</TableCell>
                   <TableCell>
@@ -57,7 +61,7 @@ export default function ContractsPage() {
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(contract.status)}>{capitalize(contract.status)}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{format(contract.deliveryDate, 'd MMM, yyyy', { locale: es })}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{format(new Date(contract.deliveryDate), 'd MMM, yyyy', { locale: es })}</TableCell>
                   <TableCell className="text-right font-medium">${contract.totalAmount.toFixed(2)}</TableCell>
                 </TableRow>
               ))}

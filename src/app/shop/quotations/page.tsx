@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -10,6 +12,9 @@ import { mockQuotations } from '@/lib/mock-data';
 import type { Quotation } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useAuth } from '@/contexts/auth-context';
+import { useRouter } from 'next/navigation';
+import { useToast } from '@/hooks/use-toast';
 
 const getStatusBadgeVariant = (status: Quotation['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
     switch (status) {
@@ -27,6 +32,19 @@ const getStatusBadgeVariant = (status: Quotation['status']): 'default' | 'second
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function QuotationsPage() {
+  const { addContract } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleCreateContract = (quotation: Quotation) => {
+    addContract(quotation);
+    toast({
+      title: 'Contrato Creado',
+      description: `Se ha generado un nuevo contrato desde la cotización ${quotation.id}.`,
+    });
+    router.push('/shop/contracts');
+  };
+
   return (
     <>
       <PageHeader title="Cotizaciones" description="Gestiona las cotizaciones de tus proyectos.">
@@ -72,7 +90,9 @@ export default function QuotationsPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem>Ver Detalles</DropdownMenuItem>
                         {quote.status === 'approved' && (
-                           <DropdownMenuItem>Crear Contrato</DropdownMenuItem>
+                           <DropdownMenuItem onClick={() => handleCreateContract(quote)}>
+                            Crear Contrato
+                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>

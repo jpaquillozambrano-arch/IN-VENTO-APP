@@ -1,7 +1,7 @@
 'use client';
 
-import type { User } from '@/lib/types';
-import { mockUsers as initialUsers } from '@/lib/mock-data';
+import type { User, Quotation, Contract } from '@/lib/types';
+import { mockUsers as initialUsers, mockContracts as initialContracts } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -9,12 +9,14 @@ import { useToast } from '@/hooks/use-toast';
 interface AuthContextType {
   user: User | null;
   users: User[];
+  contracts: Contract[];
   login: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
   addUser: (user: Omit<User, 'id'>) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
+  addContract: (quotation: Quotation) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +24,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [contracts, setContracts] = useState<Contract[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -35,29 +38,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       let storedUsersRaw = localStorage.getItem('invento-users');
-      let usersFromStorage: User[];
-
       if (storedUsersRaw) {
-        usersFromStorage = JSON.parse(storedUsersRaw);
-        // Ensure all users have at least a default password if created before the field existed.
-        const usersWithGuaranteedPasswords = usersFromStorage.map(u => ({
-          ...u,
-          password: u.password || 'password123'
-        }));
+        const usersFromStorage: User[] = JSON.parse(storedUsersRaw);
+        const usersWithGuaranteedPasswords = usersFromStorage.map(u => ({ ...u, password: u.password || 'password123' }));
         setUsers(usersWithGuaranteedPasswords);
-        // Resave to ensure data integrity for next session
-        localStorage.setItem('invento-users', JSON.stringify(usersWithGuaranteedPasswords));
       } else {
-        // First time load or cleared storage, use initial mock data
         setUsers(initialUsers);
         localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       }
 
+      let storedContractsRaw = localStorage.getItem('invento-contracts');
+      if (storedContractsRaw) {
+        // Dates are stored as strings, need to convert back
+        const contractsFromStorage = JSON.parse(storedContractsRaw).map((c: Contract) => ({
+          ...c,
+          deliveryDate: new Date(c.deliveryDate)
+        }));
+        setContracts(contractsFromStorage);
+      } else {
+        setContracts(initialContracts);
+        localStorage.setItem('invento-contracts', JSON.stringify(initialContracts));
+      }
+
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
-      // Fallback to initial data if storage is corrupt
       setUsers(initialUsers);
+      setContracts(initialContracts);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
+      localStorage.setItem('invento-contracts', JSON.stringify(initialContracts));
       localStorage.removeItem('invento-user');
     }
     setLoading(false);
@@ -128,7 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userWithId: User = { 
         ...newUser, 
         id: `user-${Date.now()}`,
-        password: newUser.password, // Ensure password from form is used
+        password: newUser.password,
     };
     const updatedUsers = [...users, userWithId];
     setUsers(updatedUsers);
@@ -152,8 +160,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   };
 
+  const addContract = (quotation: Quotation) => {
+    // Find a workshop user to assign the contract to.
+    const workshopUsers = users.filter(u => u.designations.includes('taller'));
+    const assignedWorkshop = workshopUsers.length > 0
+      ? workshopUsers[Math.floor(Math.random() * workshopUsers.length)]
+      : null;
 
-  const value = { user, users, login, logout, loading, addUser, updateUser, deleteUser };
+    const newContract: Contract = {
+      id: `contract-${Date.now()}`,
+      quotationId: quotation.id,
+      client: quotation.client,
+      projectDescription: quotation.projectDescription,
+      totalAmount: quotation.totalPrice,
+      advanceAmount: quotation.totalPrice / 2, // Assume 50% advance
+      deliveryDate: quotation.deliveryDate,
+      status: 'in_process',
+      shopLocation: 'Tienda Principal', // Placeholder
+      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
+      files: quotation.files,
+      progressPhotos: [],
+      usedMaterials: [],
+      procedures: [],
+    };
+    const updatedContracts = [...contracts, newContract];
+    setContracts(updatedContracts);
+    localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
+  };
+
+
+  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;
