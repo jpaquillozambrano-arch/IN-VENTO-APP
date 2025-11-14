@@ -13,19 +13,20 @@ import { format, isSameDay, startOfToday, differenceInCalendarDays, endOfDay } f
 import { es } from 'date-fns/locale';
 import { AlertTriangle, ArrowRight, Calendar as CalendarIcon, CheckCircle } from 'lucide-react';
 import type { Contract } from '@/lib/types';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const getPriorityForDay = (date: Date): { className: string, style: React.CSSProperties } => {
     const today = startOfToday();
     const daysUntilDue = differenceInCalendarDays(endOfDay(date), today);
 
     if (daysUntilDue < 0) {
-        return { className: 'bg-red-500/80 text-white hover:bg-red-600', style: {}}; // Vencido
+        return { className: 'bg-destructive/80 text-destructive-foreground hover:bg-destructive/90', style: {}}; // Vencido
     }
-    switch (daysUntildue) {
+    switch (daysUntilDue) {
         case 0:
-            return { className: 'bg-red-500 text-white hover:bg-red-600', style: {}}; // Hoy
+            return { className: 'bg-destructive text-destructive-foreground hover:bg-destructive/90', style: {}}; // Hoy
         case 1:
-            return { className: 'bg-amber-500 text-white hover:bg-amber-600', style: {}}; // Ámbar/Naranja Oscuro (2 días en realidad, ya que el día actual es 0)
+            return { className: 'bg-amber-500 text-white hover:bg-amber-600', style: {}}; // Ámbar/Naranja Oscuro
         case 2:
             return { className: 'bg-orange-500 text-white hover:bg-orange-600', style: {}}; // Naranja
         case 3:
@@ -80,14 +81,42 @@ export default function WorkshopDashboard() {
   
   const deliveryDays = activeContracts.map(c => c.deliveryDate);
 
-  const dayClassName = (date: Date) => {
-    const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
-    if (contractsForDay && contractsForDay.length > 0) {
-        return getPriorityForDay(date).className;
-    }
-    return '';
-  };
+  const DayWithTooltip = ({ date, contractsForDay }: { date: Date; contractsForDay: Contract[] | undefined }) => {
+    const hasContracts = contractsForDay && contractsForDay.length > 0;
+    
+    const dayContent = (
+      <div className={cn(
+        "w-full h-full flex items-center justify-center rounded-md",
+        hasContracts && getPriorityForDay(date).className,
+        isSameDay(date, selectedDate || new Date(0)) && "ring-2 ring-blue-500"
+      )}>
+        <p>{format(date, 'd')}</p>
+        {hasContracts && (
+          <span className="absolute bottom-1 right-1 h-4 w-4 flex items-center justify-center rounded-full bg-black/50 text-white text-[9px] font-bold">
+              {contractsForDay.length}
+          </span>
+        )}
+      </div>
+    );
 
+    if (hasContracts) {
+      return (
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>{dayContent}</TooltipTrigger>
+            <TooltipContent>
+              <p className="font-bold mb-2">Entregas para el {format(date, 'd MMM', { locale: es })}:</p>
+              <ul className="list-disc pl-4 space-y-1">
+                {contractsForDay.map(c => <li key={c.id} className="text-xs truncate max-w-xs">{c.projectDescription}</li>)}
+              </ul>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+
+    return dayContent;
+  };
 
   return (
     <>
@@ -100,48 +129,33 @@ export default function WorkshopDashboard() {
         <Card className="md:col-span-2">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><CalendarIcon /> Calendario de Entregas</CardTitle>
-                <CardDescription>Los días con entregas están coloreados por prioridad. Haz clic en un día para ver los contratos.</CardDescription>
+                <CardDescription>Pasa el cursor sobre un día para ver un resumen. Haz clic para ver los detalles a la derecha.</CardDescription>
             </CardHeader>
             <CardContent className="flex justify-center">
                  <Calendar
                     mode="single"
                     selected={selectedDate}
                     onSelect={setSelectedDate}
-                    className="p-3 w-full"
+                    className="p-0 w-full"
                     locale={es}
                     modifiers={{ deliveryDay: deliveryDays }}
                     modifiersClassNames={{
                         selected: 'border-2 border-primary ring-0',
                     }}
                     classNames={{
-                        day: cn("relative h-10 w-10 rounded-md transition-colors"),
+                        day: cn("relative h-14 w-14 rounded-md transition-colors"),
                         day_selected: "bg-primary/20 text-primary-foreground hover:bg-primary/30",
                         day_today: "border border-primary text-primary",
                         day_outside: "text-muted-foreground opacity-50",
-                        head_cell: "w-10",
-                        cell: "w-10 h-10",
+                        head_cell: "w-14",
+                        cell: "w-14 h-14",
                         day_disabled: "text-muted-foreground opacity-50",
                         day_hidden: "invisible",
                     }}
                     components={{
-                        DayContent: ({ date }) => {
-                          const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
-                          const hasContracts = contractsForDay && contractsForDay.length > 0;
-                          return (
-                            <div className={cn(
-                                "w-full h-full flex items-center justify-center rounded-md",
-                                hasContracts && getPriorityForDay(date).className,
-                                isSameDay(date, selectedDate || new Date(0)) && "ring-2 ring-blue-500"
-                            )}>
-                              <p>{format(date, 'd')}</p>
-                              {hasContracts && (
-                                <span className="absolute bottom-1 right-1 h-3 w-3 flex items-center justify-center rounded-full bg-black/50 text-white text-[8px]">
-                                    {contractsForDay.length}
-                                </span>
-                              )}
-                            </div>
-                          );
-                        }
+                        DayContent: ({ date }) => (
+                           <DayWithTooltip date={date} contractsForDay={contractsByDate[format(date, 'yyyy-MM-dd')]} />
+                        )
                     }}
                  />
             </CardContent>
