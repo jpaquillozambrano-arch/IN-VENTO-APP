@@ -53,6 +53,7 @@ export default function WorkshopContractsPage() {
     return (
       contract.client.name.toLowerCase().includes(query) ||
       contract.id.toLowerCase().includes(query) ||
+      contract.projectDescription.toLowerCase().includes(query) ||
       deliveryDate.includes(query)
     );
   });
@@ -65,7 +66,7 @@ export default function WorkshopContractsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
             type="search"
-            placeholder="Buscar por cliente, ID de contrato, o fecha..."
+            placeholder="Buscar por cliente, ID, descripción o fecha..."
             className="pl-10 w-full"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
