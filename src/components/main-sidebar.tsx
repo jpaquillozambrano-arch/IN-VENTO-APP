@@ -12,6 +12,7 @@ import {
   FileJson,
   LayoutDashboard,
   Receipt,
+  Package,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
+  { href: '/shop/orders', label: 'Pedidos', icon: Package },
   { href: '/shop/invoicing', label: 'Facturación', icon: FileJson },
   { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
 ];
@@ -43,6 +45,7 @@ const adminNavItems: NavItem[] = [
 const workshopNavItems: NavItem[] = [
   { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
   { href: '/workshop/contracts', label: 'Contratos', icon: FileText },
+  { href: '/workshop/orders', label: 'Pedidos', icon: Package },
 ];
 
 export function MainSidebar() {
@@ -64,6 +67,11 @@ export function MainSidebar() {
         // For distinct sidebars based on roles, this logic works.
         if (!user.designations.includes('tienda')) {
             navItems = workshopNavItems;
+        } else {
+            // If user has both designations, add workshop-specific items if they don't exist
+            if (!navItems.some(item => item.href === '/workshop/orders')) {
+                navItems.push({ href: '/workshop/orders', label: 'Pedidos Taller', icon: Package });
+            }
         }
       }
     }

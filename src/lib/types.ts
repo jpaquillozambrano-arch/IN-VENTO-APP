@@ -65,3 +65,22 @@ export type CompletedProject = {
   deliveryDate: Date;
   finalStatus: string;
 };
+
+export type StockOrderStatus = 'pending' | 'accepted' | 'in_progress' | 'shipped' | 'received' | 'cancelled';
+
+export type StockOrderItem = {
+  name: string;
+  quantity: number;
+  description: string;
+};
+
+export type StockOrder = {
+  id: string;
+  requestedBy: string; // User ID of the shop user
+  items: StockOrderItem[];
+  status: StockOrderStatus;
+  creationDate: Date;
+  completionDate?: Date;
+  workshopNotes?: string;
+  assignedWorkshopId?: string;
+};
