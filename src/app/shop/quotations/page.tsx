@@ -89,11 +89,9 @@ export default function QuotationsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem>Ver Detalles</DropdownMenuItem>
-                        {quote.status === 'approved' && (
-                           <DropdownMenuItem onClick={() => handleCreateContract(quote)}>
-                            Realizar Contrato
-                           </DropdownMenuItem>
-                        )}
+                        <DropdownMenuItem onClick={() => handleCreateContract(quote)}>
+                          Realizar Contrato
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
