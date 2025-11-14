@@ -37,7 +37,7 @@ export default function WorkshopContractsPage() {
   const { user, contracts: allContracts } = useAuth();
   const contracts = user ? allContracts.filter(c => c.assignedWorkshopId === user.id) : [];
 
-  const sortedContracts = [...contracts].sort((a, b) => b.deliveryDate.getTime() - a.deliveryDate.getTime());
+  const sortedContracts = [...contracts].sort((a, b) => new Date(b.deliveryDate).getTime() - new Date(a.deliveryDate).getTime());
 
   return (
     <>
@@ -67,7 +67,7 @@ export default function WorkshopContractsPage() {
                    <TableCell>
                     <Badge variant={getStatusBadgeVariant(contract.status)}>{capitalize(contract.status)}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">{format(contract.deliveryDate, 'd MMM, yyyy', { locale: es })}</TableCell>
+                  <TableCell className="text-right">{format(new Date(contract.deliveryDate), 'd MMM, yyyy', { locale: es })}</TableCell>
                   <TableCell className="text-right">
                     <Button asChild variant="outline" size="sm">
                       <Link href={`/workshop/contracts/${contract.id}`}>

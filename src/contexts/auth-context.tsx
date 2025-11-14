@@ -16,6 +16,7 @@ interface ContractFormData {
   advanceAmount: number;
   deliveryDate: Date;
   projectLinks?: string;
+  files?: string[];
 }
 
 interface AuthContextType {
@@ -29,11 +30,16 @@ interface AuthContextType {
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
   addContract: (quotation: Quotation) => void;
-  addDirectContract: (contractData: Omit<ContractFormData, 'totalAmount'> & { totalAmount?: number }) => void;
+  addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const parseContractDates = (contract: Contract): Contract => ({
+  ...contract,
+  deliveryDate: new Date(contract.deliveryDate),
+});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -206,12 +212,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       projectLinks: '',
       progress: 0,
     };
-    const updatedContracts = [...contracts, newContract];
+    const updatedContracts = [...contracts, newContract].map(parseContractDates);
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
-  const addDirectContract = (contractData: Omit<ContractFormData, 'totalAmount'> & { totalAmount?: number }) => {
+  const addDirectContract = (contractData: ContractFormData) => {
     const assignedWorkshop = assignWorkshop();
     
     const totalAmount = contractData.totalAmount ?? contractData.materials.reduce((sum, item) => sum + item.cost, 0);
@@ -232,20 +238,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: 'in_process',
       shopLocation: 'Tienda Principal',
       assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
-      files: [], // Placeholder for file upload logic
+      files: contractData.files || [],
       progressPhotos: [],
       usedMaterials: [],
       procedures: [],
       projectLinks: contractData.projectLinks || '',
       progress: 0,
     };
-    const updatedContracts = [...contracts, newContract];
+    const updatedContracts = [...contracts, newContract].map(parseContractDates);
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
   const updateContract = (updatedContract: Contract) => {
-    const updatedContracts = contracts.map(c => c.id === updatedContract.id ? updatedContract : c);
+    const updatedContracts = contracts.map(c => c.id === updatedContract.id ? updatedContract : c).map(parseContractDates);
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   }
