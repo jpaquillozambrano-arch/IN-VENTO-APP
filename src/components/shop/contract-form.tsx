@@ -35,6 +35,7 @@ const contractFormSchema = z.object({
   advanceAmount: z.coerce.number().min(0, 'El monto del adelanto no puede ser negativo'),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
   deliveryTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora no válido (HH:mm)").optional(),
+  projectLinks: z.string().optional(),
 });
 
 type ContractFormValues = z.infer<typeof contractFormSchema>;
@@ -55,6 +56,7 @@ export function ContractForm() {
       materials: [{ item: '', cost: 0 }],
       advanceAmount: 0,
       deliveryTime: '18:00',
+      projectLinks: '',
     },
   });
 
@@ -208,10 +210,19 @@ export function ContractForm() {
                 )} />
             </div>
 
-            <div className="space-y-2">
-              <FormLabel htmlFor="files">Archivos del Proyecto (Opcional)</FormLabel>
-              <Input id="files" type="file" multiple />
-              <p className="text-xs text-muted-foreground">Sube imágenes, planos o modelos 3D relevantes.</p>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <FormLabel htmlFor="files">Archivos del Proyecto (Opcional)</FormLabel>
+                <Input id="files" type="file" multiple />
+                <p className="text-xs text-muted-foreground">Sube imágenes, planos o modelos 3D relevantes.</p>
+              </div>
+               <FormField control={form.control} name="projectLinks" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Enlaces de Referencia (Opcional)</FormLabel>
+                    <FormControl><Textarea placeholder="Pega aquí los enlaces a referencias, uno por línea..." {...field} rows={3} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
             </div>
           </CardContent>
         </Card>
