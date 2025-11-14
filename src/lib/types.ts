@@ -53,6 +53,7 @@ export type Contract = {
   progressPhotos: string[];
   usedMaterials: string[];
   procedures: string[];
+  projectLinks: string;
 };
 
 export type CompletedProject = {

@@ -16,6 +16,7 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
+import Link from 'next/link';
 
 const placeholderImageMap = new Map(PlaceHolderImages.map(p => [p.id, p]));
 
@@ -54,6 +55,7 @@ export default function ContractDetailsPage() {
 
   const projectFiles = contract.files.map(id => placeholderImageMap.get(id)).filter(Boolean);
   const progressPhotos = contract.progressPhotos.map(id => placeholderImageMap.get(id)).filter(Boolean);
+  const projectLinks = contract.projectLinks?.split('\n').filter(link => link.trim() !== '') || [];
 
   return (
     <>
@@ -70,25 +72,44 @@ export default function ContractDetailsPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-6">
-                {projectFiles.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold mb-2 flex items-center gap-2"><ImageIcon/> Archivos del Proyecto</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                      {projectFiles.map((file) => file && (
-                        <a key={file.id} href={file.imageUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border hover:opacity-80 transition-opacity">
-                           <Image
-                              src={file.imageUrl}
-                              alt={file.description}
-                              width={600}
-                              height={400}
-                              data-ai-hint={file.imageHint}
-                              className="aspect-video object-cover"
-                           />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                 <div>
+                    <h3 className="font-semibold mb-4 flex items-center gap-2"><FileText/> Archivos y Enlaces del Proyecto</h3>
+                    {projectFiles.length > 0 && (
+                        <div className="mb-4">
+                            <h4 className="font-medium text-sm mb-2 flex items-center gap-2"><ImageIcon/> Imágenes y Archivos</h4>
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {projectFiles.map((file) => file && (
+                                <a key={file.id} href={file.imageUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border hover:opacity-80 transition-opacity">
+                                <Image
+                                    src={file.imageUrl}
+                                    alt={file.description}
+                                    width={600}
+                                    height={400}
+                                    data-ai-hint={file.imageHint}
+                                    className="aspect-video object-cover"
+                                />
+                                </a>
+                            ))}
+                            </div>
+                        </div>
+                    )}
+                    {projectLinks.length > 0 && (
+                        <div>
+                            <h4 className="font-medium text-sm mb-2 flex items-center gap-2"><LinkIcon/> Enlaces de Referencia</h4>
+                            <div className="space-y-2">
+                                {projectLinks.map((link, index) => (
+                                    <Link key={index} href={link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 p-2 rounded-md bg-muted hover:bg-muted/80 text-sm text-primary underline-offset-4 hover:underline">
+                                       <LinkIcon className="h-4 w-4" />
+                                       <span className="truncate">{link}</span>
+                                    </Link>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                     {(projectFiles.length === 0 && projectLinks.length === 0) && (
+                        <p className="text-sm text-muted-foreground">No se adjuntaron archivos ni enlaces para este proyecto.</p>
+                     )}
+                 </div>
 
                 {contract.status === 'in_process' ? (
                   <Alert>

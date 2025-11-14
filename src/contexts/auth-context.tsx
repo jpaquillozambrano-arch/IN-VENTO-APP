@@ -15,6 +15,7 @@ interface ContractFormData {
   totalAmount: number;
   advanceAmount: number;
   deliveryDate: Date;
+  projectLinks?: string;
 }
 
 interface AuthContextType {
@@ -198,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       progressPhotos: [],
       usedMaterials: [],
       procedures: [],
+      projectLinks: '',
     };
     const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
@@ -225,10 +227,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status: 'in_process',
       shopLocation: 'Tienda Principal',
       assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
-      files: [],
+      files: [], // Placeholder for file upload logic
       progressPhotos: [],
       usedMaterials: [],
       procedures: [],
+      projectLinks: contractData.projectLinks || '',
     };
     const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
