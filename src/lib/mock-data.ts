@@ -44,7 +44,15 @@ export const mockQuotations: Quotation[] = [
   },
 ];
 
+const addDays = (date: Date, days: number) => {
+    const result = new Date(date);
+    result.setDate(result.getDate() + days);
+    return result;
+}
+const today = new Date();
+
 export const mockContracts: Contract[] = [
+  // Due in 5 days (Green)
   {
     id: 'contract-001',
     quotationId: 'quote-001',
@@ -52,7 +60,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Carcasa de teléfono impresa en 3D personalizada con logo.',
     totalAmount: 50,
     advanceAmount: 25,
-    deliveryDate: new Date(new Date().getTime() + 4 * 24 * 60 * 60 * 1000), // 4 days
+    deliveryDate: addDays(today, 5),
     status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -61,6 +69,7 @@ export const mockContracts: Contract[] = [
     usedMaterials: ['Filamento PLA - 200g'],
     procedures: ['Impresión 3D a 0.2mm de altura de capa.'],
   },
+  // Due in 4 days (Yellow)
    {
     id: 'contract-002',
     quotationId: 'quote-004',
@@ -68,7 +77,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Set de 10 posavasos de madera grabados a medida.',
     totalAmount: 120,
     advanceAmount: 60,
-    deliveryDate: new Date(), // Vence hoy
+    deliveryDate: addDays(today, 4),
     status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -77,6 +86,7 @@ export const mockContracts: Contract[] = [
     usedMaterials: [],
     procedures: [],
   },
+  // Due in 3 days (Orange)
    {
     id: 'contract-003',
     quotationId: 'quote-005',
@@ -84,31 +94,33 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Reparación de una pieza de plástico rota.',
     totalAmount: 40,
     advanceAmount: 20,
-    deliveryDate: new Date(new Date().getTime() - 10 * 24 * 60 * 60 * 1000), // Completed 10 days ago
-    status: 'completed',
+    deliveryDate: addDays(today, 3),
+    status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
     files: [],
     progressPhotos: [],
-    usedMaterials: ['Pegamento para ABS', 'Filamento de ABS para parchear'],
-    procedures: ['Pegado de piezas rotas.', 'Reforzado con parche impreso en 3D.'],
+    usedMaterials: [],
+    procedures: [],
   },
+  // Due in 2 days (Amber)
   {
     id: 'contract-004',
     quotationId: 'quote-006',
     client: { name: 'Sarah Miller', email: 'sarah.m@example.com', phone: '555-1122' },
-    projectDescription: 'Prototipo de dron que no funcionó.',
+    projectDescription: 'Prototipo de dron.',
     totalAmount: 300,
     advanceAmount: 150,
-    deliveryDate: new Date(new Date().getTime() - 5 * 24 * 60 * 60 * 1000), // Failed 5 days ago
-    status: 'failed',
+    deliveryDate: addDays(today, 2),
+    status: 'in_process',
     shopLocation: 'Tienda Secundaria',
     assignedWorkshopId: 'user-workshop-2',
     files: [],
     progressPhotos: [],
-    usedMaterials: ['Fibra de carbono', 'Componentes electrónicos'],
-    procedures: ['Ensamblaje fallido', 'Cortocircuito en la placa base'],
+    usedMaterials: [],
+    procedures: [],
   },
+  // Due in 1 day (Red)
   {
     id: 'contract-005',
     quotationId: 'quote-007',
@@ -116,15 +128,16 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Figuras personalizadas para juegos de mesa.',
     totalAmount: 85,
     advanceAmount: 40,
-    deliveryDate: new Date(new Date().getTime() - 2 * 24 * 60 * 60 * 1000), // Completed 2 days ago
-    status: 'completed',
+    deliveryDate: addDays(today, 1),
+    status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
     files: [],
     progressPhotos: [],
-    usedMaterials: ['Resina de alta definición'],
-    procedures: ['Impresión en resina', 'Curado UV', 'Pintado a mano'],
+    usedMaterials: [],
+    procedures: [],
   },
+  // Due Today (Red)
   {
     id: 'contract-006',
     quotationId: 'quote-008',
@@ -132,7 +145,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Llaveros corporativos con logo.',
     totalAmount: 250,
     advanceAmount: 125,
-    deliveryDate: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000), // Vence en 2 días
+    deliveryDate: today,
     status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-2',
@@ -141,6 +154,7 @@ export const mockContracts: Contract[] = [
     usedMaterials: [],
     procedures: [],
   },
+  // Overdue (Red)
   {
     id: 'contract-007',
     quotationId: 'quote-009',
@@ -148,7 +162,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Cartel de neón personalizado.',
     totalAmount: 450,
     advanceAmount: 225,
-    deliveryDate: new Date(new Date().getTime() - 1 * 24 * 60 * 60 * 1000), // Venció ayer
+    deliveryDate: addDays(today, -1),
     status: 'in_process',
     shopLocation: 'Tienda Secundaria',
     assignedWorkshopId: 'user-workshop-2',
@@ -156,6 +170,40 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+  },
+    // Completed
+  {
+    id: 'contract-008',
+    quotationId: 'quote-010',
+    client: { name: 'Laura Black', email: 'laura.b@example.com', phone: '555-1010' },
+    projectDescription: 'Trofeos para evento deportivo.',
+    totalAmount: 500,
+    advanceAmount: 250,
+    deliveryDate: addDays(today, -10),
+    status: 'completed',
+    shopLocation: 'Tienda Principal',
+    assignedWorkshopId: 'user-workshop-1',
+    files: [],
+    progressPhotos: [],
+    usedMaterials: ['Acrílico', 'Base de madera'],
+    procedures: ['Corte láser', 'Grabado', 'Ensamblaje'],
+  },
+    // Failed
+  {
+    id: 'contract-009',
+    quotationId: 'quote-011',
+    client: { name: 'Robert Red', email: 'robert.r@example.com', phone: '555-1212' },
+    projectDescription: 'Maqueta interactiva con luces.',
+    totalAmount: 600,
+    advanceAmount: 300,
+    deliveryDate: addDays(today, -5),
+    status: 'failed',
+    shopLocation: 'Tienda Principal',
+    assignedWorkshopId: 'user-workshop-2',
+    files: [],
+    progressPhotos: [],
+    usedMaterials: ['MDF', 'LEDs', 'Arduino'],
+    procedures: ['Corte láser', 'Soldadura', 'Programación fallida'],
   },
 ];
 
