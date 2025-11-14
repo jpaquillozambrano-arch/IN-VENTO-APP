@@ -14,6 +14,7 @@ import { AlertTriangle, ArrowRight, Calendar as CalendarIcon, CheckCircle } from
 import type { Contract } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Progress } from '@/components/ui/progress';
+import { DayPicker, DayProps } from 'react-day-picker';
 
 const getPriorityForDay = (date: Date): { className: string, style: React.CSSProperties } => {
     const today = startOfToday();
@@ -81,7 +82,13 @@ export default function WorkshopDashboard() {
   
   const deliveryDays = activeContracts.map(c => new Date(c.deliveryDate));
 
-  const DayWithTooltip = ({ date, contractsForDay }: { date: Date; contractsForDay: Contract[] | undefined }) => {
+  const DayWithTooltip = (props: DayProps) => {
+    const { date, displayMonth } = props;
+    if (!isSameDay(date, new Date(date.getFullYear(), date.getMonth(), date.getDate())) || !displayMonth) {
+        return <div />;
+    }
+    
+    const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
     const hasContracts = contractsForDay && contractsForDay.length > 0;
     const totalProgress = hasContracts ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length : 0;
     
@@ -129,6 +136,7 @@ export default function WorkshopDashboard() {
 
     return dayContent;
   };
+  
 
   return (
     <>
@@ -164,13 +172,7 @@ export default function WorkshopDashboard() {
                         day_disabled: "text-muted-foreground opacity-50",
                         day_hidden: "invisible",
                     }}
-                    components={{
-                        Day: ({ date, displayMonth }) => {
-                          const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
-                          if (!isSameDay(date, new Date(date.getFullYear(), date.getMonth(), date.getDate()))) return <div/>;
-                          return <DayWithTooltip date={date} contractsForDay={contractsForDay} />
-                        }
-                    }}
+                    components={{ Day: DayWithTooltip }}
                  />
             </CardContent>
         </Card>
