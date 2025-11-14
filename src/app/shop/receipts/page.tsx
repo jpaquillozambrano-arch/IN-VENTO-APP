@@ -1,5 +1,7 @@
+'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,8 +10,11 @@ import { mockContracts } from '@/lib/mock-data';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { FileText, PlusCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
+import { ReceiptForm } from '@/components/shop/receipt-form';
 
 export default function ReceiptsPage() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const contractsToGenerateReceipt = mockContracts.filter(c => c.status === 'completed' || c.status === 'in_process');
 
   return (
@@ -18,12 +23,25 @@ export default function ReceiptsPage() {
         title="Boletas"
         description="Genera boletas de venta para los contratos completados o en curso."
       >
-        <Button asChild>
-          <Link href="/shop/quotations/new">
-            <PlusCircle className="mr-2" />
-            Generar Nueva Boleta
-          </Link>
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+             <Button>
+              <PlusCircle className="mr-2" />
+              Generar Nueva Boleta
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Crear Nueva Boleta</DialogTitle>
+              <DialogDescription>
+                Completa el formulario para generar una nueva boleta de venta.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+               <ReceiptForm onFormSubmit={() => setIsDialogOpen(false)} />
+            </div>
+          </DialogContent>
+        </Dialog>
       </PageHeader>
       <Card>
         <CardContent className="p-0">
