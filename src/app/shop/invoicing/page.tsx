@@ -1,5 +1,6 @@
+'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,8 +9,18 @@ import { mockContracts } from '@/lib/mock-data';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { FileJson, PlusCircle } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { InvoiceForm } from '@/components/shop/invoice-form';
 
 export default function InvoicingPage() {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const contractsToInvoice = mockContracts.filter(c => c.status === 'completed' || c.status === 'in_process');
 
   return (
@@ -18,12 +29,25 @@ export default function InvoicingPage() {
         title="Facturación"
         description="Genera facturas y boletas para los contratos completados o en curso."
       >
-        <Button asChild>
-          <Link href="/shop/quotations/new">
-            <PlusCircle className="mr-2" />
-            Realizar Nueva Factura
-          </Link>
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="mr-2" />
+              Realizar Nueva Factura
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Crear Nueva Factura</DialogTitle>
+              <DialogDescription>
+                Completa el formulario para generar una nueva factura independiente.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+               <InvoiceForm onFormSubmit={() => setIsDialogOpen(false)} />
+            </div>
+          </DialogContent>
+        </Dialog>
       </PageHeader>
       <Card>
         <CardContent className="p-0">
