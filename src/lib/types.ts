@@ -42,6 +42,7 @@ export type Contract = {
   quotationId: string;
   client: Client;
   projectDescription: string;
+  materials: Material[];
   totalAmount: number;
   advanceAmount: number;
   deliveryDate: Date;

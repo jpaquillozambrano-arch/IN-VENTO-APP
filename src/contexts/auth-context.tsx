@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, Quotation, Contract } from '@/lib/types';
+import type { User, Quotation, Contract, Material } from '@/lib/types';
 import { mockUsers as initialUsers, mockContracts as initialContracts } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -11,6 +11,7 @@ interface ContractFormData {
   clientEmail: string;
   clientPhone: string;
   projectDescription: string;
+  materials: Material[];
   totalAmount: number;
   advanceAmount: number;
   deliveryDate: Date;
@@ -186,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       quotationId: quotation.id,
       client: quotation.client,
       projectDescription: quotation.projectDescription,
+      materials: quotation.materials,
       totalAmount: quotation.totalPrice,
       advanceAmount: quotation.totalPrice / 2, // Assume 50% advance
       deliveryDate: quotation.deliveryDate,
@@ -213,6 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         phone: contractData.clientPhone,
       },
       projectDescription: contractData.projectDescription,
+      materials: contractData.materials,
       totalAmount: contractData.totalAmount,
       advanceAmount: contractData.advanceAmount,
       deliveryDate: contractData.deliveryDate,

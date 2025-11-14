@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
@@ -13,20 +13,25 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format, parse } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
-import type { Contract } from '@/lib/types';
+import type { Contract, Material } from '@/lib/types';
+import { useEffect } from 'react';
 
 const contractFormSchema = z.object({
   clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
   clientEmail: z.string().email('Dirección de correo electrónico no válida'),
   clientPhone: z.string().min(1, 'El teléfono del cliente es obligatorio'),
   projectDescription: z.string().min(10, 'La descripción debe tener al menos 10 caracteres'),
-  totalAmount: z.coerce.number().min(0.01, 'El monto total debe ser mayor a cero'),
+  materials: z.array(z.object({
+    item: z.string().min(1, 'El nombre del artículo es obligatorio'),
+    cost: z.coerce.number().min(0, 'El costo debe ser positivo'),
+  })).min(1, 'Se requiere al menos un material'),
+  totalAmount: z.coerce.number().min(0, 'El monto total no puede ser negativo').optional(),
   advanceAmount: z.coerce.number().min(0, 'El monto del adelanto no puede ser negativo'),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
   deliveryTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora no válido (HH:mm)").optional(),
@@ -47,11 +52,24 @@ export function ContractForm() {
       clientEmail: '',
       clientPhone: '',
       projectDescription: '',
-      totalAmount: 0,
+      materials: [{ item: '', cost: 0 }],
       advanceAmount: 0,
       deliveryTime: '18:00',
     },
   });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: 'materials',
+  });
+  
+  const materials = form.watch('materials');
+
+  useEffect(() => {
+    const totalCost = materials.reduce((acc, material) => acc + (material.cost || 0), 0);
+    form.setValue('totalAmount', totalCost);
+  }, [materials, form]);
+
 
   const onSubmit = (data: ContractFormValues) => {
     setIsSubmitting(true);
@@ -62,8 +80,10 @@ export function ContractForm() {
       finalDeliveryDate.setHours(parseInt(hours, 10));
       finalDeliveryDate.setMinutes(parseInt(minutes, 10));
     }
+    
+    const totalAmount = data.materials.reduce((sum, item) => sum + item.cost, 0);
 
-    addDirectContract({ ...data, deliveryDate: finalDeliveryDate });
+    addDirectContract({ ...data, deliveryDate: finalDeliveryDate, totalAmount });
 
     toast({
       title: 'Contrato Creado',
@@ -115,12 +135,38 @@ export function ContractForm() {
                 <FormMessage />
               </FormItem>
             )} />
+            
+            <div>
+              <h3 className="text-sm font-medium mb-2">Materiales y Costos</h3>
+              <div className="space-y-2">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="flex gap-2 items-start">
+                    <FormField control={form.control} name={`materials.${index}.item`} render={({ field }) => (
+                      <FormItem className="flex-1">
+                        <FormControl><Input placeholder="ej., Filamento PLA" {...field} /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name={`materials.${index}.cost`} render={({ field }) => (
+                      <FormItem className="w-28">
+                          <FormControl><Input type="number" placeholder="Costo" {...field} /></FormControl>
+                          <FormMessage />
+                      </FormItem>
+                    )} />
+                    <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}><Trash2 /></Button>
+                  </div>
+                ))}
+              </div>
+              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ item: '', cost: 0 })}>
+                Añadir Material
+              </Button>
+            </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <FormField control={form.control} name="totalAmount" render={({ field }) => (
+               <FormField control={form.control} name="totalAmount" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Monto Total</FormLabel>
-                  <FormControl><Input type="number" placeholder="500.00" {...field} /></FormControl>
+                  <FormControl><Input type="number" placeholder="500.00" {...field} readOnly className="bg-muted/50" /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
