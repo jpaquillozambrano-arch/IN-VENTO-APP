@@ -93,11 +93,14 @@ export default function WorkshopDashboard() {
     const totalProgress = hasContracts ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length : 0;
     
     const dayContent = (
-      <div className={cn(
-        "relative w-full h-full flex flex-col items-center justify-center rounded-md p-1",
-        hasContracts && getPriorityForDay(date).className,
-        isSameDay(date, selectedDate || new Date(0)) && "ring-2 ring-blue-500"
-      )}>
+      <div 
+        onClick={() => setSelectedDate(date)} 
+        className={cn(
+            "relative w-full h-full flex flex-col items-center justify-center rounded-md p-1 cursor-pointer",
+            hasContracts && getPriorityForDay(date).className,
+            isSameDay(date, selectedDate || new Date(0)) && "ring-2 ring-blue-500"
+        )}
+      >
         <p className="text-sm">{format(date, 'd')}</p>
         {hasContracts && (
           <>
