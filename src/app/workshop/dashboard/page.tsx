@@ -27,7 +27,7 @@ export default function WorkshopDashboard() {
 
   return (
     <>
-      <PageHeader title="Contratos Activos" description="Aquí están los proyectos asignados a tu taller." />
+      <PageHeader title="Panel de Control del Taller" description="Aquí están los proyectos activos asignados a tu taller." />
       {activeContracts.length > 0 ? (
         <div className="grid gap-6">
           {activeContracts.map((contract) => (

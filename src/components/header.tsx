@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
-import { Menu, Home, FileClock, FileText, Factory, LogOut, Users, FileJson } from 'lucide-react';
+import { Menu, Home, FileClock, FileText, Factory, LogOut, Users, FileJson, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { InventoLogo } from './icons';
 import { cn } from '@/lib/utils';
@@ -30,7 +30,7 @@ const adminNavItems: NavItem[] = [
 ]
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
+  { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
 ];
 
 const pageTitles: { [key: string]: string } = {
@@ -41,7 +41,7 @@ const pageTitles: { [key: string]: string } = {
   '/shop/invoicing': 'Facturación',
   '/shop/users': 'Usuarios',
   '/shop/users/new': 'Añadir Usuario',
-  '/workshop/dashboard': 'Contratos Activos',
+  '/workshop/dashboard': 'Panel de Control',
 };
 
 export function Header() {

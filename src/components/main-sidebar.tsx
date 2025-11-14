@@ -10,6 +10,7 @@ import {
   Factory,
   Users,
   FileJson,
+  LayoutDashboard,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -38,7 +39,7 @@ const adminNavItems: NavItem[] = [
 ]
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Contratos Activos', icon: Factory },
+  { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
 ];
 
 export function MainSidebar() {
