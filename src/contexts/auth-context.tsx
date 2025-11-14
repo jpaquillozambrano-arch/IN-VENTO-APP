@@ -28,7 +28,7 @@ interface AuthContextType {
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
   addContract: (quotation: Quotation) => void;
-  addDirectContract: (contractData: ContractFormData) => void;
+  addDirectContract: (contractData: Omit<ContractFormData, 'totalAmount'> & { totalAmount?: number }) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -204,8 +204,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
-  const addDirectContract = (contractData: ContractFormData) => {
+  const addDirectContract = (contractData: Omit<ContractFormData, 'totalAmount'> & { totalAmount?: number }) => {
     const assignedWorkshop = assignWorkshop();
+    
+    const totalAmount = contractData.totalAmount ?? contractData.materials.reduce((sum, item) => sum + item.cost, 0);
+
     const newContract: Contract = {
       id: `contract-direct-${Date.now()}`,
       quotationId: '', // No quotation for direct contracts
@@ -216,7 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       projectDescription: contractData.projectDescription,
       materials: contractData.materials,
-      totalAmount: contractData.totalAmount,
+      totalAmount: totalAmount,
       advanceAmount: contractData.advanceAmount,
       deliveryDate: contractData.deliveryDate,
       status: 'in_process',

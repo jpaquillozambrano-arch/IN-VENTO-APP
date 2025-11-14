@@ -31,7 +31,7 @@ const contractFormSchema = z.object({
     item: z.string().min(1, 'El nombre del artículo es obligatorio'),
     cost: z.coerce.number().min(0, 'El costo debe ser positivo'),
   })).min(1, 'Se requiere al menos un material'),
-  totalAmount: z.coerce.number().min(0, 'El monto total no puede ser negativo').optional(),
+  totalAmount: z.coerce.number().min(0, 'El monto total no puede ser negativo'),
   advanceAmount: z.coerce.number().min(0, 'El monto del adelanto no puede ser negativo'),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
   deliveryTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora no válido (HH:mm)").optional(),
@@ -54,6 +54,7 @@ export function ContractForm() {
       clientPhone: '',
       projectDescription: '',
       materials: [{ item: '', cost: 0 }],
+      totalAmount: 0,
       advanceAmount: 0,
       deliveryTime: '18:00',
       projectLinks: '',
@@ -82,10 +83,8 @@ export function ContractForm() {
       finalDeliveryDate.setHours(parseInt(hours, 10));
       finalDeliveryDate.setMinutes(parseInt(minutes, 10));
     }
-    
-    const totalAmount = data.materials.reduce((sum, item) => sum + item.cost, 0);
 
-    addDirectContract({ ...data, deliveryDate: finalDeliveryDate, totalAmount });
+    addDirectContract({ ...data, deliveryDate: finalDeliveryDate });
 
     toast({
       title: 'Contrato Creado',
@@ -168,7 +167,7 @@ export function ContractForm() {
                <FormField control={form.control} name="totalAmount" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Monto Total</FormLabel>
-                  <FormControl><Input type="number" placeholder="500.00" {...field} readOnly className="bg-muted/50" /></FormControl>
+                  <FormControl><Input type="number" placeholder="500.00" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
