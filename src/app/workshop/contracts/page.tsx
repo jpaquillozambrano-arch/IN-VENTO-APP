@@ -1,7 +1,7 @@
-
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import type { Contract } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
@@ -35,13 +36,42 @@ const capitalize = (s: string) => {
 
 export default function WorkshopContractsPage() {
   const { user, contracts: allContracts } = useAuth();
-  const contracts = user ? allContracts.filter(c => c.assignedWorkshopId === user.id) : [];
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const contracts = user 
+    ? allContracts
+        .filter(c => c.assignedWorkshopId === user.id)
+        .map(c => ({...c, deliveryDate: new Date(c.deliveryDate)})) 
+    : [];
 
-  const sortedContracts = [...contracts].sort((a, b) => new Date(b.deliveryDate).getTime() - new Date(a.deliveryDate).getTime());
+  const sortedContracts = [...contracts].sort((a, b) => b.deliveryDate.getTime() - a.deliveryDate.getTime());
+
+  const filteredContracts = sortedContracts.filter(contract => {
+    const query = searchQuery.toLowerCase();
+    const deliveryDate = format(new Date(contract.deliveryDate), 'd MMM, yyyy', { locale: es }).toLowerCase();
+    
+    return (
+      contract.client.name.toLowerCase().includes(query) ||
+      contract.id.toLowerCase().includes(query) ||
+      deliveryDate.includes(query)
+    );
+  });
 
   return (
     <>
-      <PageHeader title="Historial de Contratos" description="Revisa todos tus contratos, tanto activos como completados." />
+      <PageHeader title="Historial de Contratos" description="Revisa y busca en todos tus contratos, tanto activos como completados." />
+       <div className="mb-4">
+        <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+            type="search"
+            placeholder="Buscar por cliente, ID de contrato, o fecha..."
+            className="pl-10 w-full"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            />
+        </div>
+      </div>
       <Card>
         <CardContent className="p-0">
           <Table>
@@ -55,7 +85,7 @@ export default function WorkshopContractsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedContracts.length > 0 ? sortedContracts.map((contract) => (
+              {filteredContracts.length > 0 ? filteredContracts.map((contract) => (
                 <TableRow key={contract.id}>
                   <TableCell>
                     <div className="font-medium max-w-xs truncate">{contract.projectDescription}</div>
@@ -79,7 +109,7 @@ export default function WorkshopContractsPage() {
               )) : (
                 <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
-                        No se encontraron contratos.
+                        No se encontraron contratos que coincidan con tu búsqueda.
                     </TableCell>
                 </TableRow>
               )}
