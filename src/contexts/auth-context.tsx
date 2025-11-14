@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, Quotation, Contract, Material } from '@/lib/types';
+import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem } from '@/lib/types';
 import { mockUsers as initialUsers, mockContracts as initialContracts } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -23,6 +23,7 @@ interface AuthContextType {
   user: User | null;
   users: User[];
   contracts: Contract[];
+  stockOrders: StockOrder[];
   login: (email: string, password?: string) => void;
   logout: () => void;
   loading: boolean;
@@ -32,6 +33,7 @@ interface AuthContextType {
   addContract: (quotation: Quotation) => void;
   addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
+  addStockOrder: (items: StockOrderItem[]) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -45,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
+  const [stockOrders, setStockOrders] = useState<StockOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -69,11 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       let storedContractsRaw = localStorage.getItem('invento-contracts');
       if (storedContractsRaw) {
-        // Dates are stored as strings, need to convert back
         const contractsFromStorage = JSON.parse(storedContractsRaw).map((c: Contract) => ({
           ...c,
           deliveryDate: new Date(c.deliveryDate),
-          progress: c.progress ?? 0, // Ensure progress exists
+          progress: c.progress ?? 0, 
         }));
         setContracts(contractsFromStorage);
       } else {
@@ -82,14 +84,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
       }
 
+      const storedStockOrdersRaw = localStorage.getItem('invento-stock-orders');
+      if (storedStockOrdersRaw) {
+        const ordersFromStorage = JSON.parse(storedStockOrdersRaw).map((o: StockOrder) => ({
+          ...o,
+          creationDate: new Date(o.creationDate),
+          completionDate: o.completionDate ? new Date(o.completionDate) : undefined,
+        }));
+        setStockOrders(ordersFromStorage);
+      } else {
+        setStockOrders([]);
+      }
+
+
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
+      // Reset state on error
       setUsers(initialUsers);
       const contractsWithProgress = initialContracts.map(c => ({...c, progress: c.progress ?? (c.status === 'completed' ? 100 : Math.floor(Math.random() * 80))}));
       setContracts(contractsWithProgress);
+      setStockOrders([]);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
       localStorage.removeItem('invento-user');
+      localStorage.removeItem('invento-stock-orders');
     }
     setLoading(false);
   }, []);
@@ -220,11 +238,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const addDirectContract = (contractData: ContractFormData) => {
     const assignedWorkshop = assignWorkshop();
     
-    const totalAmount = contractData.totalAmount ?? contractData.materials.reduce((sum, item) => sum + item.cost, 0);
+    const totalAmount = contractData.totalAmount;
 
     const newContract: Contract = {
       id: `contract-direct-${Date.now()}`,
-      quotationId: '', // No quotation for direct contracts
+      quotationId: '', 
       client: {
         name: contractData.clientName,
         email: contractData.clientEmail,
@@ -255,9 +273,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   }
+  
+  const addStockOrder = (items: StockOrderItem[]) => {
+    if (!user) {
+      toast({
+        variant: 'destructive',
+        title: 'Error de Autenticación',
+        description: 'Debes iniciar sesión para crear un pedido.',
+      });
+      return;
+    }
 
+    const assignedWorkshop = assignWorkshop();
 
-  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract };
+    const newOrder: StockOrder = {
+      id: `stock-order-${Date.now()}`,
+      requestedBy: user.id,
+      items,
+      status: 'pending',
+      creationDate: new Date(),
+      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned'
+    };
+
+    const updatedOrders = [...stockOrders, newOrder];
+    setStockOrders(updatedOrders);
+    localStorage.setItem('invento-stock-orders', JSON.stringify(updatedOrders));
+  }
+
+  const value = { user, users, contracts, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract, addStockOrder };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;
