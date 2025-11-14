@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem } from '@/lib/types';
+import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem, StockOrderStatus } from '@/lib/types';
 import { mockUsers as initialUsers, mockContracts as initialContracts } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -34,6 +34,7 @@ interface AuthContextType {
   addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
   addStockOrder: (items: StockOrderItem[]) => void;
+  updateStockOrderStatus: (orderId: string, status: StockOrderStatus) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -300,7 +301,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-stock-orders', JSON.stringify(updatedOrders));
   }
 
-  const value = { user, users, contracts, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract, addStockOrder };
+  const updateStockOrderStatus = (orderId: string, status: StockOrderStatus) => {
+    const updatedOrders = stockOrders.map(order => 
+      order.id === orderId 
+        ? { ...order, status, completionDate: status === 'received' ? new Date() : order.completionDate } 
+        : order
+    );
+    setStockOrders(updatedOrders);
+    localStorage.setItem('invento-stock-orders', JSON.stringify(updatedOrders));
+    toast({
+        title: 'Estado del Pedido Actualizado',
+        description: `El pedido ${orderId} ahora está ${status}.`,
+    });
+  }
+
+  const value = { user, users, contracts, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract, addStockOrder, updateStockOrderStatus };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;

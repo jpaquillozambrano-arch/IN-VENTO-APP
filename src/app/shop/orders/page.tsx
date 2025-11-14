@@ -7,8 +7,8 @@ import { es } from 'date-fns/locale';
 
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { CheckCircle, Package, PlusCircle, Truck } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { StockOrderForm } from '@/components/shop/stock-order-form';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
@@ -20,9 +20,10 @@ const getStatusBadgeVariant = (status: StockOrder['status']): 'default' | 'secon
     switch (status) {
         case 'received':
             return 'default';
+        case 'shipped':
+            return 'default';
         case 'pending':
         case 'in_progress':
-        case 'shipped':
         case 'accepted':
             return 'secondary';
         case 'cancelled':
@@ -39,10 +40,21 @@ const capitalize = (s: string) => {
 }
 
 export default function ShopOrdersPage() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { stockOrders, users } = useAuth();
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isReceiptConfirmationOpen, setIsReceiptConfirmationOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState<StockOrder | null>(null);
+  const { stockOrders, users, updateStockOrderStatus } = useAuth();
   
   const userMap = new Map(users.map(u => [u.id, u.name]));
+  const totalItems = (order: StockOrder) => order.items.reduce((sum, item) => sum + item.quantity, 0);
+  
+  const handleConfirmReceipt = () => {
+    if (selectedOrder) {
+      updateStockOrderStatus(selectedOrder.id, 'received');
+    }
+    setIsReceiptConfirmationOpen(false);
+    setSelectedOrder(null);
+  }
 
   return (
     <>
@@ -50,7 +62,7 @@ export default function ShopOrdersPage() {
         title="Pedidos de Stock"
         description="Crea y gestiona los pedidos de stock para el taller."
       >
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2" />
@@ -65,7 +77,7 @@ export default function ShopOrdersPage() {
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
-              <StockOrderForm onFormSubmit={() => setIsDialogOpen(false)} />
+              <StockOrderForm onFormSubmit={() => setIsFormOpen(false)} />
             </div>
           </DialogContent>
         </Dialog>
@@ -79,8 +91,9 @@ export default function ShopOrdersPage() {
                 <TableHead>ID Pedido</TableHead>
                 <TableHead>Creado por</TableHead>
                 <TableHead>Fecha</TableHead>
-                <TableHead>Artículos</TableHead>
+                <TableHead>Nº Artículos</TableHead>
                 <TableHead>Estado</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -90,17 +103,25 @@ export default function ShopOrdersPage() {
                     <TableCell className="font-mono">{order.id}</TableCell>
                     <TableCell>{userMap.get(order.requestedBy) || 'Desconocido'}</TableCell>
                     <TableCell>{format(new Date(order.creationDate), 'd MMM, yyyy', { locale: es })}</TableCell>
-                    <TableCell>{order.items.length}</TableCell>
+                    <TableCell>{totalItems(order)}</TableCell>
                     <TableCell>
                       <Badge variant={getStatusBadgeVariant(order.status)}>
                         {capitalize(order.status)}
                       </Badge>
                     </TableCell>
+                    <TableCell className="text-right">
+                       {order.status === 'shipped' && (
+                         <Button variant="default" size="sm" onClick={() => { setSelectedOrder(order); setIsReceiptConfirmationOpen(true); }}>
+                           <CheckCircle className="mr-2"/>
+                           Marcar como Recibido
+                         </Button>
+                       )}
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center">
+                  <TableCell colSpan={6} className="h-24 text-center">
                     No has creado ningún pedido todavía.
                   </TableCell>
                 </TableRow>
@@ -109,6 +130,23 @@ export default function ShopOrdersPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Confirmation Dialog for Receiving Order */}
+      <Dialog open={isReceiptConfirmationOpen} onOpenChange={setIsReceiptConfirmationOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar Recepción</DialogTitle>
+            <DialogDescription>
+              ¿Estás seguro de que has recibido todos los artículos del pedido <span className="font-bold font-mono">{selectedOrder?.id}</span>? Esta acción marcará el pedido como completado.
+            </DialogDescription>
+          </DialogHeader>
+          {/* Future: Add a textarea here for notes on discrepancies */}
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsReceiptConfirmationOpen(false)}>Cancelar</Button>
+            <Button onClick={handleConfirmReceipt}>Sí, confirmar recepción</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

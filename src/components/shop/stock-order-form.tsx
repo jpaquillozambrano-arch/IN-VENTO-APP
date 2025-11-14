@@ -63,7 +63,7 @@ export function StockOrderForm({ onFormSubmit }: StockOrderFormProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <div>
           <h3 className="text-lg font-medium mb-4">Artículos del Pedido</h3>
-          <div className="space-y-4">
+          <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-4">
             {fields.map((field, index) => (
               <div key={field.id} className="grid grid-cols-1 gap-4 p-4 border rounded-lg relative">
                  <Button
@@ -88,34 +88,32 @@ export function StockOrderForm({ onFormSubmit }: StockOrderFormProps) {
                     </FormItem>
                   )}
                 />
-                <div className="grid grid-cols-3 gap-4">
-                    <FormField
-                    control={form.control}
-                    name={`items.${index}.quantity`}
-                    render={({ field }) => (
-                        <FormItem className="col-span-1">
-                        <FormLabel>Cantidad</FormLabel>
-                        <FormControl>
-                            <Input type="number" placeholder="1" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name={`items.${index}.description`}
-                    render={({ field }) => (
-                        <FormItem className="col-span-2">
-                        <FormLabel>Descripción (Opcional)</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Ej: Color negro, marca específica" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                </div>
+                <FormField
+                  control={form.control}
+                  name={`items.${index}.description`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Descripción (Opcional)</FormLabel>
+                      <FormControl>
+                        <Textarea rows={2} placeholder="Ej: Color negro, marca específica, proveedor..." {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`items.${index}.quantity`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cantidad</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="1" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
             ))}
           </div>

@@ -38,7 +38,7 @@ export type Quotation = {
 
 export type ContractStatus = 'in_process' | 'completed' | 'failed';
 export type Contract = {
-  id: string;
+  id:string;
   quotationId: string;
   client: Client;
   projectDescription: string;
@@ -66,12 +66,12 @@ export type CompletedProject = {
   finalStatus: string;
 };
 
-export type StockOrderStatus = 'pending' | 'accepted' | 'in_progress' | 'shipped' | 'received' | 'cancelled';
+export type StockOrderStatus = 'pending' | 'accepted' | 'in_process' | 'shipped' | 'received' | 'cancelled';
 
 export type StockOrderItem = {
   name: string;
   quantity: number;
-  description: string;
+  description?: string;
 };
 
 export type StockOrder = {
