@@ -1,7 +1,6 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { findContractById } from '@/lib/mock-data';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useState } from 'react';
+import { useAuth } from '@/contexts/auth-context';
 
 const placeholderImageMap = new Map(PlaceHolderImages.map(p => [p.id, p]));
 
@@ -23,8 +23,9 @@ export default function ContractDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { toast } = useToast();
+  const { contracts } = useAuth();
   const contractId = typeof params.id === 'string' ? params.id : '';
-  const contract = findContractById(contractId);
+  const contract = contracts.find(c => c.id === contractId);
   const [isCompleting, setIsCompleting] = useState(false);
 
   if (!contract) {

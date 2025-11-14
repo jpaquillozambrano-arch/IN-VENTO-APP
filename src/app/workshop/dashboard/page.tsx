@@ -6,7 +6,6 @@ import { useAuth } from '@/contexts/auth-context';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
-import { getContractsForWorkshop } from '@/lib/mock-data';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format, isSameDay, startOfToday, differenceInCalendarDays, endOfDay } from 'date-fns';
@@ -62,10 +61,10 @@ const PriorityBadge = ({ date }: { date: Date }) => {
 }
 
 export default function WorkshopDashboard() {
-  const { user } = useAuth();
+  const { user, contracts: allContracts } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   
-  const contracts = user ? getContractsForWorkshop(user.id) : [];
+  const contracts = user ? allContracts.filter(c => c.assignedWorkshopId === user.id) : [];
   const activeContracts = contracts.filter(c => c.status === 'in_process');
 
   const contractsByDate = activeContracts.reduce((acc, contract) => {

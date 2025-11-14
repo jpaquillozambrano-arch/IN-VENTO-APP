@@ -8,7 +8,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getContractsForWorkshop } from '@/lib/mock-data';
 import type { Contract } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -35,10 +34,10 @@ const capitalize = (s: string) => {
 }
 
 export default function WorkshopContractsPage() {
-  const { user } = useAuth();
-  const contracts = user ? getContractsForWorkshop(user.id) : [];
+  const { user, contracts: allContracts } = useAuth();
+  const contracts = user ? allContracts.filter(c => c.assignedWorkshopId === user.id) : [];
 
-  const sortedContracts = contracts.sort((a, b) => b.deliveryDate.getTime() - a.deliveryDate.getTime());
+  const sortedContracts = [...contracts].sort((a, b) => b.deliveryDate.getTime() - a.deliveryDate.getTime());
 
   return (
     <>
