@@ -19,7 +19,7 @@ export const InvoicePreview = ({ data }: InvoicePreviewProps) => {
     documentTitle: `Factura-${data.clientName.replace(/\s/g, '_')}`,
   });
   
-  const subtotal = data.items.reduce((acc, item) => acc + item.amount, 0);
+  const subtotal = data.items.reduce((acc, item) => acc + (item.amount || 0), 0);
   const igv = subtotal * 0.18; // Assuming 18% tax
   const total = subtotal + igv;
 
@@ -65,7 +65,7 @@ export const InvoicePreview = ({ data }: InvoicePreviewProps) => {
                     {data.items.map((item, index) => (
                         <tr key={index} className="border-b border-gray-100">
                             <td className="p-3">{item.description}</td>
-                            <td className="p-3 text-right">S/ {item.amount.toFixed(2)}</td>
+                            <td className="p-3 text-right">S/ {(item.amount || 0).toFixed(2)}</td>
                         </tr>
                     ))}
                 </tbody>

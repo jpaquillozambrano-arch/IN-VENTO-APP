@@ -82,7 +82,7 @@ export function InvoiceForm({ onFormSubmit }: InvoiceFormProps) {
         });
         return;
     }
-    setPreviewData(data);
+    setPreviewData(result.data);
     setIsPreviewOpen(true);
   };
 
