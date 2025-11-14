@@ -87,7 +87,7 @@ export function ReceiptForm({ onFormSubmit }: ReceiptFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField control={form.control} name="clientName" render={({ field }) => (
             <FormItem>
-              <FormLabel>Nombre del Cliente</FormLabel>
+              <FormLabel>SR. (es)</FormLabel>
               <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
               <FormMessage />
             </FormItem>
