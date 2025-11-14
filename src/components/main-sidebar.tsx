@@ -11,6 +11,7 @@ import {
   Users,
   FileJson,
   LayoutDashboard,
+  Receipt,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
   { href: '/shop/invoicing', label: 'Facturación', icon: FileJson },
+  { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
 ];
 
 const adminNavItems: NavItem[] = [

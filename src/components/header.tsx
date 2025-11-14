@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Button } from './ui/button';
-import { Menu, Home, FileClock, FileText, Factory, LogOut, Users, FileJson, LayoutDashboard } from 'lucide-react';
+import { Menu, Home, FileClock, FileText, Factory, LogOut, Users, FileJson, LayoutDashboard, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import { InventoLogo } from './icons';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,7 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
   { href: '/shop/invoicing', label: 'Facturación', icon: FileJson },
+  { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
 ];
 
 const adminNavItems: NavItem[] = [
@@ -40,6 +41,7 @@ const pageTitles: { [key: string]: string } = {
   '/shop/quotations/new': 'Nueva Cotización',
   '/shop/contracts': 'Contratos',
   '/shop/invoicing': 'Facturación',
+  '/shop/receipts': 'Boletas',
   '/shop/users': 'Usuarios',
   '/shop/users/new': 'Añadir Usuario',
   '/workshop/dashboard': 'Panel de Control',
