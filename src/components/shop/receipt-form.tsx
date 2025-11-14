@@ -16,6 +16,7 @@ import { ReceiptPreview } from './receipt-preview';
 
 const receiptFormSchema = z.object({
   clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
+  clientAddress: z.string().optional(),
   projectDescription: z.string().min(1, 'La descripción es obligatoria'),
   items: z.array(z.object({
     description: z.string().min(1, 'La descripción del ítem es obligatoria'),
@@ -40,6 +41,7 @@ export function ReceiptForm({ onFormSubmit }: ReceiptFormProps) {
     resolver: zodResolver(receiptFormSchema),
     defaultValues: {
       clientName: 'Varios',
+      clientAddress: '',
       projectDescription: '',
       items: [{ description: '', amount: 0 }],
     },
@@ -85,13 +87,22 @@ export function ReceiptForm({ onFormSubmit }: ReceiptFormProps) {
     <>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <FormField control={form.control} name="clientName" render={({ field }) => (
-            <FormItem>
-              <FormLabel>SR. (es)</FormLabel>
-              <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField control={form.control} name="clientName" render={({ field }) => (
+              <FormItem>
+                <FormLabel>SR. (es)</FormLabel>
+                <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <FormField control={form.control} name="clientAddress" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Dirección</FormLabel>
+                <FormControl><Input placeholder="Av. Principal 123, Lima" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )} />
+          </div>
 
           <FormField control={form.control} name="projectDescription" render={({ field }) => (
             <FormItem>
