@@ -61,7 +61,7 @@ export default function ContractsPage() {
                   <TableCell>
                     <Badge variant={getStatusBadgeVariant(contract.status)}>{capitalize(contract.status)}</Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{format(new Date(contract.deliveryDate), 'd MMM, yyyy', { locale: es })}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{format(new Date(contract.deliveryDate), 'd MMM, yyyy HH:mm', { locale: es })}</TableCell>
                   <TableCell className="text-right font-medium">${contract.totalAmount.toFixed(2)}</TableCell>
                 </TableRow>
               ))}

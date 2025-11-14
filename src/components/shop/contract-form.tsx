@@ -15,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
@@ -29,6 +29,7 @@ const contractFormSchema = z.object({
   totalAmount: z.coerce.number().min(0.01, 'El monto total debe ser mayor a cero'),
   advanceAmount: z.coerce.number().min(0, 'El monto del adelanto no puede ser negativo'),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
+  deliveryTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora no válido (HH:mm)").optional(),
 });
 
 type ContractFormValues = z.infer<typeof contractFormSchema>;
@@ -48,12 +49,22 @@ export function ContractForm() {
       projectDescription: '',
       totalAmount: 0,
       advanceAmount: 0,
+      deliveryTime: '18:00',
     },
   });
 
   const onSubmit = (data: ContractFormValues) => {
     setIsSubmitting(true);
-    addDirectContract(data);
+    
+    let finalDeliveryDate = data.deliveryDate;
+    if (data.deliveryTime) {
+      const [hours, minutes] = data.deliveryTime.split(':');
+      finalDeliveryDate.setHours(parseInt(hours, 10));
+      finalDeliveryDate.setMinutes(parseInt(minutes, 10));
+    }
+
+    addDirectContract({ ...data, deliveryDate: finalDeliveryDate });
+
     toast({
       title: 'Contrato Creado',
       description: `Se ha creado un nuevo contrato directo para ${data.clientName}.`,
@@ -122,25 +133,34 @@ export function ContractForm() {
               )} />
             </div>
 
-             <FormField control={form.control} name="deliveryDate" render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Fecha de Entrega</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                            {field.value ? format(field.value, 'PPP', { locale: es }) : <span>Elige una fecha</span>}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es} />
-                      </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                  </FormItem>
+            <div className="grid md:grid-cols-2 gap-4 items-end">
+                 <FormField control={form.control} name="deliveryDate" render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel>Fecha de Entrega</FormLabel>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                {field.value ? format(field.value, 'PPP', { locale: es }) : <span>Elige una fecha</span>}
+                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es} />
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                <FormField control={form.control} name="deliveryTime" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Hora de Entrega</FormLabel>
+                        <FormControl><Input type="time" {...field} /></FormControl>
+                        <FormMessage />
+                    </FormItem>
                 )} />
+            </div>
 
             <div className="space-y-2">
               <FormLabel htmlFor="files">Archivos del Proyecto (Opcional)</FormLabel>
