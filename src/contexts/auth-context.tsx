@@ -6,6 +6,16 @@ import React, { createContext, useContext, useState, ReactNode, useEffect } from
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
+interface ContractFormData {
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  projectDescription: string;
+  totalAmount: number;
+  advanceAmount: number;
+  deliveryDate: Date;
+}
+
 interface AuthContextType {
   user: User | null;
   users: User[];
@@ -17,6 +27,7 @@ interface AuthContextType {
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
   addContract: (quotation: Quotation) => void;
+  addDirectContract: (contractData: ContractFormData) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -160,12 +171,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   };
 
-  const addContract = (quotation: Quotation) => {
-    // Find a workshop user to assign the contract to.
+  const assignWorkshop = () => {
     const workshopUsers = users.filter(u => u.designations.includes('taller'));
-    const assignedWorkshop = workshopUsers.length > 0
+    return workshopUsers.length > 0
       ? workshopUsers[Math.floor(Math.random() * workshopUsers.length)]
       : null;
+  }
+
+  const addContract = (quotation: Quotation) => {
+    const assignedWorkshop = assignWorkshop();
 
     const newContract: Contract = {
       id: `contract-${Date.now()}`,
@@ -188,8 +202,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
+  const addDirectContract = (contractData: ContractFormData) => {
+    const assignedWorkshop = assignWorkshop();
+    const newContract: Contract = {
+      id: `contract-direct-${Date.now()}`,
+      quotationId: '', // No quotation for direct contracts
+      client: {
+        name: contractData.clientName,
+        email: contractData.clientEmail,
+        phone: contractData.clientPhone,
+      },
+      projectDescription: contractData.projectDescription,
+      totalAmount: contractData.totalAmount,
+      advanceAmount: contractData.advanceAmount,
+      deliveryDate: contractData.deliveryDate,
+      status: 'in_process',
+      shopLocation: 'Tienda Principal',
+      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
+      files: [],
+      progressPhotos: [],
+      usedMaterials: [],
+      procedures: [],
+    };
+    const updatedContracts = [...contracts, newContract];
+    setContracts(updatedContracts);
+    localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
+  };
 
-  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract };
+
+  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;

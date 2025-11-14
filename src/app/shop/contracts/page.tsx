@@ -33,7 +33,7 @@ export default function ContractsPage() {
     <>
       <PageHeader title="Contratos" description="Rastrea todos tus contratos en curso y completados.">
         <Button asChild>
-          <Link href="/shop/quotations/new">Nuevo Contrato</Link>
+          <Link href="/shop/contracts/new">Nuevo Contrato</Link>
         </Button>
       </PageHeader>
       <Card>
