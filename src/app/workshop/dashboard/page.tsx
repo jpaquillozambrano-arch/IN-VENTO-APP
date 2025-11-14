@@ -14,7 +14,7 @@ import { AlertTriangle, ArrowRight, Calendar as CalendarIcon, CheckCircle } from
 import type { Contract } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Progress } from '@/components/ui/progress';
-import { DayPicker, DayProps } from 'react-day-picker';
+import { DayProps } from 'react-day-picker';
 
 const getPriorityForDay = (date: Date): { className: string, style: React.CSSProperties } => {
     const today = startOfToday();
@@ -70,7 +70,6 @@ export default function WorkshopDashboard() {
   const activeContracts = contracts.filter(c => c.status === 'in_process');
 
   const contractsByDate = activeContracts.reduce((acc, contract) => {
-    // Normalize the date to the start of the day to avoid timezone issues when grouping
     const dateKey = format(startOfDay(new Date(contract.deliveryDate)), 'yyyy-MM-dd');
     if (!acc[dateKey]) {
       acc[dateKey] = [];
@@ -85,13 +84,18 @@ export default function WorkshopDashboard() {
 
   const DayWithTooltip = (props: DayProps) => {
     const { date, displayMonth } = props;
-    if (!isSameDay(date, new Date(date.getFullYear(), date.getMonth(), date.getDate())) || !displayMonth) {
-        return <div />;
-    }
     
+    // DayPicker can sometimes call this for days not in the current month.
+    // We can check `displayMonth` to ensure we're only rendering for the current view.
+    if (!displayMonth) {
+      return <div />;
+    }
+
     const contractsForDay = contractsByDate[format(startOfDay(date), 'yyyy-MM-dd')];
     const hasContracts = contractsForDay && contractsForDay.length > 0;
-    const totalProgress = hasContracts ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length : 0;
+    const totalProgress = hasContracts 
+        ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length 
+        : 0;
     
     const dayContent = (
       <div 
