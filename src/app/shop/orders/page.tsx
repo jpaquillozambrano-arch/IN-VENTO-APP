@@ -14,6 +14,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { StockOrder } from '@/lib/types';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 
 const getStatusBadgeVariant = (status: StockOrder['status']): 'default' | 'secondary' | 'destructive' | 'outline' => {
@@ -43,6 +45,7 @@ export default function ShopOrdersPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isReceiptConfirmationOpen, setIsReceiptConfirmationOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<StockOrder | null>(null);
+  const [receiptNotes, setReceiptNotes] = useState('');
   const { stockOrders, users, updateStockOrderStatus } = useAuth();
   
   const userMap = new Map(users.map(u => [u.id, u.name]));
@@ -50,10 +53,11 @@ export default function ShopOrdersPage() {
   
   const handleConfirmReceipt = () => {
     if (selectedOrder) {
-      updateStockOrderStatus(selectedOrder.id, 'received');
+      updateStockOrderStatus(selectedOrder.id, 'received', receiptNotes);
     }
     setIsReceiptConfirmationOpen(false);
     setSelectedOrder(null);
+    setReceiptNotes('');
   }
 
   return (
@@ -140,9 +144,20 @@ export default function ShopOrdersPage() {
               ¿Estás seguro de que has recibido todos los artículos del pedido <span className="font-bold font-mono">{selectedOrder?.id}</span>? Esta acción marcará el pedido como completado.
             </DialogDescription>
           </DialogHeader>
-          {/* Future: Add a textarea here for notes on discrepancies */}
+          <div className="py-4 space-y-2">
+            <Label htmlFor="receipt-notes">Notas de Recepción (Opcional)</Label>
+            <Textarea
+              id="receipt-notes"
+              placeholder="Ej: Faltaron 2 unidades del artículo X, una caja llegó dañada..."
+              value={receiptNotes}
+              onChange={(e) => setReceiptNotes(e.target.value)}
+            />
+             <p className="text-sm text-muted-foreground">
+              Añade aquí cualquier discrepancia o comentario sobre la entrega.
+            </p>
+          </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setIsReceiptConfirmationOpen(false)}>Cancelar</Button>
+            <Button variant="ghost" onClick={() => { setIsReceiptConfirmationOpen(false); setReceiptNotes(''); }}>Cancelar</Button>
             <Button onClick={handleConfirmReceipt}>Sí, confirmar recepción</Button>
           </DialogFooter>
         </DialogContent>

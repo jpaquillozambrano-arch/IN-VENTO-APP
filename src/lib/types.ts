@@ -82,5 +82,6 @@ export type StockOrder = {
   creationDate: Date;
   completionDate?: Date;
   workshopNotes?: string;
+  shopNotes?: string;
   assignedWorkshopId?: string;
 };

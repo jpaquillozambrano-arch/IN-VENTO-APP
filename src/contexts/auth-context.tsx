@@ -34,7 +34,7 @@ interface AuthContextType {
   addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
   addStockOrder: (items: StockOrderItem[]) => void;
-  updateStockOrderStatus: (orderId: string, status: StockOrderStatus) => void;
+  updateStockOrderStatus: (orderId: string, status: StockOrderStatus, notes?: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -301,12 +301,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-stock-orders', JSON.stringify(updatedOrders));
   }
 
-  const updateStockOrderStatus = (orderId: string, status: StockOrderStatus) => {
-    const updatedOrders = stockOrders.map(order => 
-      order.id === orderId 
-        ? { ...order, status, completionDate: status === 'received' ? new Date() : order.completionDate } 
-        : order
-    );
+  const updateStockOrderStatus = (orderId: string, status: StockOrderStatus, notes?: string) => {
+    const updatedOrders = stockOrders.map(order => {
+      if (order.id === orderId) {
+        const updatedOrder = { 
+          ...order, 
+          status, 
+          completionDate: status === 'received' ? new Date() : order.completionDate,
+        };
+        if (status === 'received' && notes) {
+          updatedOrder.shopNotes = notes;
+        }
+        return updatedOrder;
+      }
+      return order;
+    });
+
     setStockOrders(updatedOrders);
     localStorage.setItem('invento-stock-orders', JSON.stringify(updatedOrders));
     toast({
