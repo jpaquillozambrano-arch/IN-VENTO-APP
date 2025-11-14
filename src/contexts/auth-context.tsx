@@ -30,6 +30,7 @@ interface AuthContextType {
   deleteUser: (userId: string) => void;
   addContract: (quotation: Quotation) => void;
   addDirectContract: (contractData: Omit<ContractFormData, 'totalAmount'> & { totalAmount?: number }) => void;
+  updateContract: (updatedContract: Contract) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -65,20 +66,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Dates are stored as strings, need to convert back
         const contractsFromStorage = JSON.parse(storedContractsRaw).map((c: Contract) => ({
           ...c,
-          deliveryDate: new Date(c.deliveryDate)
+          deliveryDate: new Date(c.deliveryDate),
+          progress: c.progress ?? 0, // Ensure progress exists
         }));
         setContracts(contractsFromStorage);
       } else {
-        setContracts(initialContracts);
-        localStorage.setItem('invento-contracts', JSON.stringify(initialContracts));
+        const contractsWithProgress = initialContracts.map(c => ({...c, progress: c.progress ?? (c.status === 'completed' ? 100 : Math.floor(Math.random() * 80))}));
+        setContracts(contractsWithProgress);
+        localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
       }
 
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
       setUsers(initialUsers);
-      setContracts(initialContracts);
+      const contractsWithProgress = initialContracts.map(c => ({...c, progress: c.progress ?? (c.status === 'completed' ? 100 : Math.floor(Math.random() * 80))}));
+      setContracts(contractsWithProgress);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
-      localStorage.setItem('invento-contracts', JSON.stringify(initialContracts));
+      localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
       localStorage.removeItem('invento-user');
     }
     setLoading(false);
@@ -200,6 +204,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       usedMaterials: [],
       procedures: [],
       projectLinks: '',
+      progress: 0,
     };
     const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
@@ -232,14 +237,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       usedMaterials: [],
       procedures: [],
       projectLinks: contractData.projectLinks || '',
+      progress: 0,
     };
     const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
+  const updateContract = (updatedContract: Contract) => {
+    const updatedContracts = contracts.map(c => c.id === updatedContract.id ? updatedContract : c);
+    setContracts(updatedContracts);
+    localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
+  }
 
-  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract };
+
+  const value = { user, users, contracts, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;

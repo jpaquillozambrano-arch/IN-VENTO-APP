@@ -69,6 +69,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: ['progress-shot'],
     usedMaterials: ['Filamento PLA - 200g'],
     procedures: ['Impresión 3D a 0.2mm de altura de capa.'],
+    progress: 25,
   },
   // Due in 4 days (Yellow)
    {
@@ -87,6 +88,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 40,
   },
   // Due in 3 days (Orange)
    {
@@ -105,6 +107,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 10,
   },
   // Due in 2 days (Amber)
   {
@@ -123,6 +126,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 75,
   },
   // Due in 1 day (Red)
   {
@@ -141,6 +145,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 90,
   },
   // Due Today (Red)
   {
@@ -159,6 +164,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 50,
   },
   // Overdue (Red)
   {
@@ -177,6 +183,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: [],
     procedures: [],
+    progress: 60,
   },
     // Completed
   {
@@ -195,6 +202,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Acrílico', 'Base de madera'],
     procedures: ['Corte láser', 'Grabado', 'Ensamblaje'],
+    progress: 100,
   },
     // Failed
   {
@@ -213,6 +221,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['MDF', 'LEDs', 'Arduino'],
     procedures: ['Corte láser', 'Soldadura', 'Programación fallida'],
+    progress: 95,
   },
   // ---- New Simulated Contracts ----
   {
@@ -231,6 +240,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Madera de pino', 'Pintura blanca'],
     procedures: ['Corte CNC', 'Lijado', 'Pintura'],
+    progress: 0,
   },
   {
     id: 'contract-011',
@@ -248,6 +258,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Resina gris - 500ml'],
     procedures: ['Impresión 3D SLA', 'Curado UV', 'Pintura de detalles'],
+    progress: 15,
   },
   {
     id: 'contract-012',
@@ -265,6 +276,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Filamento ABS - 1kg'],
     procedures: ['Impresión 3D FDM', 'Post-procesado con acetona'],
+    progress: 100,
   },
   {
     id: 'contract-013',
@@ -282,6 +294,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Filamento PETG - 300g'],
     procedures: ['Impresión 3D de alta precisión'],
+    progress: 100,
   },
   {
     id: 'contract-014',
@@ -299,6 +312,7 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Acero', 'Soldadura'],
     procedures: ['Corte por plasma', 'Soldadura TIG fallida due to complexity'],
+    progress: 80,
   },
 ];
 

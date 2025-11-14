@@ -13,6 +13,7 @@ import { es } from 'date-fns/locale';
 import { AlertTriangle, ArrowRight, Calendar as CalendarIcon, CheckCircle } from 'lucide-react';
 import type { Contract } from '@/lib/types';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Progress } from '@/components/ui/progress';
 
 const getPriorityForDay = (date: Date): { className: string, style: React.CSSProperties } => {
     const today = startOfToday();
@@ -68,7 +69,7 @@ export default function WorkshopDashboard() {
   const activeContracts = contracts.filter(c => c.status === 'in_process');
 
   const contractsByDate = activeContracts.reduce((acc, contract) => {
-    const dateKey = format(contract.deliveryDate, 'yyyy-MM-dd');
+    const dateKey = format(new Date(contract.deliveryDate), 'yyyy-MM-dd');
     if (!acc[dateKey]) {
       acc[dateKey] = [];
     }
@@ -78,22 +79,26 @@ export default function WorkshopDashboard() {
 
   const selectedDayContracts = selectedDate ? contractsByDate[format(selectedDate, 'yyyy-MM-dd')] || [] : [];
   
-  const deliveryDays = activeContracts.map(c => c.deliveryDate);
+  const deliveryDays = activeContracts.map(c => new Date(c.deliveryDate));
 
   const DayWithTooltip = ({ date, contractsForDay }: { date: Date; contractsForDay: Contract[] | undefined }) => {
     const hasContracts = contractsForDay && contractsForDay.length > 0;
+    const totalProgress = hasContracts ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length : 0;
     
     const dayContent = (
       <div className={cn(
-        "w-full h-full flex items-center justify-center rounded-md",
+        "relative w-full h-full flex flex-col items-center justify-center rounded-md p-1",
         hasContracts && getPriorityForDay(date).className,
         isSameDay(date, selectedDate || new Date(0)) && "ring-2 ring-blue-500"
       )}>
-        <p>{format(date, 'd')}</p>
+        <p className="text-sm">{format(date, 'd')}</p>
         {hasContracts && (
-          <span className="absolute bottom-1 right-1 h-4 w-4 flex items-center justify-center rounded-full bg-black/50 text-white text-[9px] font-bold">
-              {contractsForDay.length}
-          </span>
+          <>
+            <span className="absolute top-1 right-1 h-4 w-4 flex items-center justify-center rounded-full bg-black/50 text-white text-[9px] font-bold">
+                {contractsForDay.length}
+            </span>
+             <Progress value={totalProgress} className="h-1.5 w-10/12 mt-1" />
+          </>
         )}
       </div>
     );
@@ -105,8 +110,16 @@ export default function WorkshopDashboard() {
             <TooltipTrigger asChild>{dayContent}</TooltipTrigger>
             <TooltipContent>
               <p className="font-bold mb-2">Entregas para el {format(date, 'd MMM', { locale: es })}:</p>
-              <ul className="list-disc pl-4 space-y-1">
-                {contractsForDay.map(c => <li key={c.id} className="text-xs truncate max-w-xs">{c.projectDescription}</li>)}
+              <ul className="space-y-1.5">
+                {contractsForDay.map(c => 
+                    <li key={c.id} className="text-xs max-w-xs">
+                        <p className="truncate font-medium">{c.projectDescription}</p>
+                        <div className="flex items-center gap-2">
+                           <Progress value={c.progress} className="h-1.5 w-16" />
+                           <span className="text-muted-foreground">{c.progress}%</span>
+                        </div>
+                    </li>
+                )}
               </ul>
             </TooltipContent>
           </Tooltip>
@@ -142,7 +155,7 @@ export default function WorkshopDashboard() {
                         selected: 'border-2 border-primary ring-0',
                     }}
                     classNames={{
-                        day: cn("relative h-14 w-14 rounded-md transition-colors"),
+                        day: cn("relative h-14 w-14 rounded-md transition-colors p-0 focus-within:relative focus-within:z-20"),
                         day_selected: "bg-primary/20 text-primary-foreground hover:bg-primary/30",
                         day_today: "border border-primary text-primary",
                         day_outside: "text-muted-foreground opacity-50",
@@ -152,9 +165,11 @@ export default function WorkshopDashboard() {
                         day_hidden: "invisible",
                     }}
                     components={{
-                        DayContent: ({ date }) => (
-                           <DayWithTooltip date={date} contractsForDay={contractsByDate[format(date, 'yyyy-MM-dd')]} />
-                        )
+                        Day: ({ date, displayMonth }) => {
+                          const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
+                          if (!isSameDay(date, new Date(date.getFullYear(), date.getMonth(), date.getDate()))) return <div/>;
+                          return <DayWithTooltip date={date} contractsForDay={contractsForDay} />
+                        }
                     }}
                  />
             </CardContent>
@@ -175,8 +190,9 @@ export default function WorkshopDashboard() {
                                   <div className="flex-1">
                                       <p className="font-semibold">{contract.projectDescription}</p>
                                       <p className="text-sm text-muted-foreground">Cliente: {contract.client.name}</p>
-                                      <div className="mt-2">
-                                         <PriorityBadge date={contract.deliveryDate} />
+                                      <div className="mt-2 flex items-center gap-2">
+                                         <PriorityBadge date={new Date(contract.deliveryDate)} />
+                                         <Badge variant="outline">{contract.progress}% completado</Badge>
                                       </div>
                                   </div>
                                   <ArrowRight className="h-5 w-5 text-muted-foreground shrink-0 mt-1"/>
