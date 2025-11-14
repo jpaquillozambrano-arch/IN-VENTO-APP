@@ -2,6 +2,10 @@ import type { User, Quotation, Contract, UserRole } from './types';
 
 export const mockUsers: User[] = [
   { id: 'user-admin-1', name: 'Usuario Admin', email: 'admin@invento.com', role: 'admin', designations: ['tienda', 'taller'], password: 'password123' },
+  { id: 'user-shop-1', name: 'Usuario Tienda', email: 'tienda@invento.com', role: 'shop', designations: ['tienda'], password: 'password123' },
+  { id: 'user-workshop-1', name: 'Usuario Taller 1', email: 'taller1@invento.com', role: 'workshop', designations: ['taller'], password: 'password123' },
+  { id: 'user-workshop-2', name: 'Usuario Taller 2', email: 'taller2@invento.com', role: 'workshop', designations: ['taller'], password: 'password123' },
+  { id: 'user-full-1', name: 'Usuario Completo', email: 'completo@invento.com', role: 'shop', designations: ['tienda', 'taller'], password: 'password123' },
 ];
 
 export const mockQuotations: Quotation[] = [
@@ -13,7 +17,7 @@ export const mockQuotations: Quotation[] = [
     totalPrice: 50,
     status: 'approved',
     creationDate: new Date('2024-05-10'),
-    deliveryDate: new Date('2024-05-20'),
+    deliveryDate: new Date(new Date().getTime() + 4 * 24 * 60 * 60 * 1000), // 4 days from now
     files: ['blueprint'],
   },
   {
@@ -24,7 +28,7 @@ export const mockQuotations: Quotation[] = [
     totalPrice: 75,
     status: 'pending',
     creationDate: new Date('2024-05-12'),
-    deliveryDate: new Date('2024-05-25'),
+    deliveryDate: new Date(new Date().getTime() + 10 * 24 * 60 * 60 * 1000), // 10 days from now
     files: [],
   },
     {
@@ -35,7 +39,7 @@ export const mockQuotations: Quotation[] = [
     totalPrice: 450,
     status: 'rejected',
     creationDate: new Date('2024-05-15'),
-    deliveryDate: new Date('2024-06-10'),
+    deliveryDate: new Date(new Date().getTime() + 20 * 24 * 60 * 60 * 1000),
     files: ['3d-model'],
   },
 ];
@@ -48,7 +52,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Carcasa de teléfono impresa en 3D personalizada con logo.',
     totalAmount: 50,
     advanceAmount: 25,
-    deliveryDate: new Date('2024-05-20'),
+    deliveryDate: new Date(new Date().getTime() + 4 * 24 * 60 * 60 * 1000), // 4 days
     status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -64,7 +68,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Set de 10 posavasos de madera grabados a medida.',
     totalAmount: 120,
     advanceAmount: 60,
-    deliveryDate: new Date('2024-06-05'),
+    deliveryDate: new Date(), // Vence hoy
     status: 'in_process',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -80,7 +84,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Reparación de una pieza de plástico rota.',
     totalAmount: 40,
     advanceAmount: 20,
-    deliveryDate: new Date('2024-05-18'),
+    deliveryDate: new Date(new Date().getTime() - 10 * 24 * 60 * 60 * 1000), // Completed 10 days ago
     status: 'completed',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -96,7 +100,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Prototipo de dron que no funcionó.',
     totalAmount: 300,
     advanceAmount: 150,
-    deliveryDate: new Date('2024-05-25'),
+    deliveryDate: new Date(new Date().getTime() - 5 * 24 * 60 * 60 * 1000), // Failed 5 days ago
     status: 'failed',
     shopLocation: 'Tienda Secundaria',
     assignedWorkshopId: 'user-workshop-2',
@@ -112,7 +116,7 @@ export const mockContracts: Contract[] = [
     projectDescription: 'Figuras personalizadas para juegos de mesa.',
     totalAmount: 85,
     advanceAmount: 40,
-    deliveryDate: new Date('2024-06-15'),
+    deliveryDate: new Date(new Date().getTime() - 2 * 24 * 60 * 60 * 1000), // Completed 2 days ago
     status: 'completed',
     shopLocation: 'Tienda Principal',
     assignedWorkshopId: 'user-workshop-1',
@@ -120,6 +124,38 @@ export const mockContracts: Contract[] = [
     progressPhotos: [],
     usedMaterials: ['Resina de alta definición'],
     procedures: ['Impresión en resina', 'Curado UV', 'Pintado a mano'],
+  },
+  {
+    id: 'contract-006',
+    quotationId: 'quote-008',
+    client: { name: 'Chris Green', email: 'chris.g@example.com', phone: '555-6677' },
+    projectDescription: 'Llaveros corporativos con logo.',
+    totalAmount: 250,
+    advanceAmount: 125,
+    deliveryDate: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000), // Vence en 2 días
+    status: 'in_process',
+    shopLocation: 'Tienda Principal',
+    assignedWorkshopId: 'user-workshop-2',
+    files: [],
+    progressPhotos: [],
+    usedMaterials: [],
+    procedures: [],
+  },
+  {
+    id: 'contract-007',
+    quotationId: 'quote-009',
+    client: { name: 'Amanda Blue', email: 'amanda.b@example.com', phone: '555-8899' },
+    projectDescription: 'Cartel de neón personalizado.',
+    totalAmount: 450,
+    advanceAmount: 225,
+    deliveryDate: new Date(new Date().getTime() - 1 * 24 * 60 * 60 * 1000), // Venció ayer
+    status: 'in_process',
+    shopLocation: 'Tienda Secundaria',
+    assignedWorkshopId: 'user-workshop-2',
+    files: [],
+    progressPhotos: [],
+    usedMaterials: [],
+    procedures: [],
   },
 ];
 
