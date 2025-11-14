@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 const invoiceFormSchema = z.object({
   clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
   clientEmail: z.string().email('Dirección de correo electrónico no válida'),
+  clientRuc: z.string().optional(),
   projectDescription: z.string().min(1, 'La descripción es obligatoria'),
   items: z.array(z.object({
     description: z.string().min(1, 'La descripción del ítem es obligatoria'),
@@ -38,6 +39,7 @@ export function InvoiceForm({ onFormSubmit }: InvoiceFormProps) {
     defaultValues: {
       clientName: '',
       clientEmail: '',
+      clientRuc: '',
       projectDescription: '',
       items: [{ description: '', amount: 0 }],
     },
@@ -66,7 +68,7 @@ export function InvoiceForm({ onFormSubmit }: InvoiceFormProps) {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <FormField control={form.control} name="clientName" render={({ field }) => (
             <FormItem>
               <FormLabel>Nombre del Cliente</FormLabel>
@@ -78,6 +80,13 @@ export function InvoiceForm({ onFormSubmit }: InvoiceFormProps) {
             <FormItem>
               <FormLabel>Email del Cliente</FormLabel>
               <FormControl><Input type="email" placeholder="john.d@example.com" {...field} /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )} />
+           <FormField control={form.control} name="clientRuc" render={({ field }) => (
+            <FormItem>
+              <FormLabel>RUC</FormLabel>
+              <FormControl><Input placeholder="20123456789" {...field} /></FormControl>
               <FormMessage />
             </FormItem>
           )} />
