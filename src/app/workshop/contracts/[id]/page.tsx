@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ArrowLeft, CheckCircle, Clock, Upload, User, FileText, Image as ImageIcon, Hammer, Wrench } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Clock, Upload, User, FileText, Image as ImageIcon, Hammer, Wrench, Link as LinkIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -69,42 +69,45 @@ export default function ContractDetailsPage() {
               <CardTitle>{contract.projectDescription}</CardTitle>
             </CardHeader>
             <CardContent>
-              {projectFiles.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="font-semibold mb-2 flex items-center gap-2"><ImageIcon/> Archivos del Proyecto</h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    {projectFiles.map((file) => file && (
-                      <a key={file.id} href={file.imageUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border hover:opacity-80 transition-opacity">
-                         <Image
-                            src={file.imageUrl}
-                            alt={file.description}
-                            width={600}
-                            height={400}
-                            data-ai-hint={file.imageHint}
-                            className="aspect-video object-cover"
-                         />
-                      </a>
-                    ))}
+              <div className="space-y-6">
+                {projectFiles.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold mb-2 flex items-center gap-2"><ImageIcon/> Archivos del Proyecto</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                      {projectFiles.map((file) => file && (
+                        <a key={file.id} href={file.imageUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg overflow-hidden border hover:opacity-80 transition-opacity">
+                           <Image
+                              src={file.imageUrl}
+                              alt={file.description}
+                              width={600}
+                              height={400}
+                              data-ai-hint={file.imageHint}
+                              className="aspect-video object-cover"
+                           />
+                        </a>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-               {contract.status === 'in_process' ? (
-                <Alert>
-                    <Clock className="h-4 w-4" />
-                    <AlertTitle>En Proceso</AlertTitle>
-                    <AlertDescription>
-                        Este proyecto vence el {format(contract.deliveryDate, 'd \'de\' MMMM \'de\' yyyy', { locale: es })}.
-                    </AlertDescription>
-                </Alert>
-               ) : (
-                <Alert variant="default" className="bg-primary/10 border-primary/20">
-                    <CheckCircle className="h-4 w-4 text-primary" />
-                    <AlertTitle className="text-primary">Completado</AlertTitle>
-                    <AlertDescription className="text-primary/90">
-                        Este proyecto fue completado.
-                    </AlertDescription>
-                </Alert>
-               )}
+                )}
+
+                {contract.status === 'in_process' ? (
+                  <Alert>
+                      <Clock className="h-4 w-4" />
+                      <AlertTitle>En Proceso</AlertTitle>
+                      <AlertDescription>
+                          Este proyecto vence el {format(contract.deliveryDate, 'd \'de\' MMMM \'de\' yyyy', { locale: es })}.
+                      </AlertDescription>
+                  </Alert>
+                 ) : (
+                  <Alert variant="default" className="bg-primary/10 border-primary/20">
+                      <CheckCircle className="h-4 w-4 text-primary" />
+                      <AlertTitle className="text-primary">Completado</AlertTitle>
+                      <AlertDescription className="text-primary/90">
+                          Este proyecto fue completado.
+                      </AlertDescription>
+                  </Alert>
+                 )}
+               </div>
             </CardContent>
           </Card>
           
