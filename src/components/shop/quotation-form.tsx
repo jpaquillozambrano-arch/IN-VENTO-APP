@@ -113,7 +113,7 @@ export function QuotationForm() {
               <CardContent className="grid md:grid-cols-2 gap-4">
                 <FormField control={form.control} name="clientName" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sr o Sra</FormLabel>
+                    <FormLabel>Nombre del Cliente</FormLabel>
                     <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
                     <FormMessage />
                   </FormItem>
