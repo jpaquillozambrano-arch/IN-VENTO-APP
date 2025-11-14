@@ -31,6 +31,7 @@ const adminNavItems: NavItem[] = [
 
 const workshopNavItems: NavItem[] = [
   { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+  { href: '/workshop/contracts', label: 'Contratos', icon: FileText },
 ];
 
 const pageTitles: { [key: string]: string } = {
@@ -42,6 +43,7 @@ const pageTitles: { [key: string]: string } = {
   '/shop/users': 'Usuarios',
   '/shop/users/new': 'Añadir Usuario',
   '/workshop/dashboard': 'Panel de Control',
+  '/workshop/contracts': 'Contratos',
 };
 
 export function Header() {

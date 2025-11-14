@@ -40,6 +40,7 @@ const adminNavItems: NavItem[] = [
 
 const workshopNavItems: NavItem[] = [
   { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+  { href: '/workshop/contracts', label: 'Contratos', icon: FileText },
 ];
 
 export function MainSidebar() {
