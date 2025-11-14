@@ -24,10 +24,6 @@ export default function ShopOrdersPage() {
           <p className="text-sm text-muted-foreground">
             Puedes empezar a crear pedidos de stock para el taller.
           </p>
-          <Button className="mt-4">
-            <PlusCircle className="mr-2" />
-            Nuevo Pedido
-          </Button>
         </div>
       </div>
     </>
