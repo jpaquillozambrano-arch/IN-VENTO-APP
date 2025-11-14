@@ -42,6 +42,7 @@ export const ReceiptPreview = ({ data }: ReceiptPreviewProps) => {
                 <div>
                     <h3 className="font-semibold text-gray-600 mb-1">CLIENTE:</h3>
                     <p className="font-bold">{data.clientName}</p>
+                    {data.clientDni && <p>D.N.I.: {data.clientDni}</p>}
                     {data.clientAddress && <p>{data.clientAddress}</p>}
                 </div>
             </div>
