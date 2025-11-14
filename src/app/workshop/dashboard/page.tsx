@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { format, isSameDay, startOfToday, differenceInCalendarDays, endOfDay } from 'date-fns';
+import { format, isSameDay, startOfToday, differenceInCalendarDays, endOfDay, startOfDay } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { AlertTriangle, ArrowRight, Calendar as CalendarIcon, CheckCircle } from 'lucide-react';
 import type { Contract } from '@/lib/types';
@@ -70,7 +70,8 @@ export default function WorkshopDashboard() {
   const activeContracts = contracts.filter(c => c.status === 'in_process');
 
   const contractsByDate = activeContracts.reduce((acc, contract) => {
-    const dateKey = format(new Date(contract.deliveryDate), 'yyyy-MM-dd');
+    // Normalize the date to the start of the day to avoid timezone issues when grouping
+    const dateKey = format(startOfDay(new Date(contract.deliveryDate)), 'yyyy-MM-dd');
     if (!acc[dateKey]) {
       acc[dateKey] = [];
     }
@@ -78,7 +79,7 @@ export default function WorkshopDashboard() {
     return acc;
   }, {} as Record<string, Contract[]>);
 
-  const selectedDayContracts = selectedDate ? contractsByDate[format(selectedDate, 'yyyy-MM-dd')] || [] : [];
+  const selectedDayContracts = selectedDate ? contractsByDate[format(startOfDay(selectedDate), 'yyyy-MM-dd')] || [] : [];
   
   const deliveryDays = activeContracts.map(c => new Date(c.deliveryDate));
 
@@ -88,7 +89,7 @@ export default function WorkshopDashboard() {
         return <div />;
     }
     
-    const contractsForDay = contractsByDate[format(date, 'yyyy-MM-dd')];
+    const contractsForDay = contractsByDate[format(startOfDay(date), 'yyyy-MM-dd')];
     const hasContracts = contractsForDay && contractsForDay.length > 0;
     const totalProgress = hasContracts ? contractsForDay.reduce((sum, c) => sum + (c.progress || 0), 0) / contractsForDay.length : 0;
     
