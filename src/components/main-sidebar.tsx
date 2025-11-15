@@ -29,7 +29,6 @@ interface NavItem {
 }
 
 const shopNavItems: NavItem[] = [
-  { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
   { href: '/shop/orders', label: 'Pedidos', icon: Package },
@@ -37,13 +36,13 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
 ];
 
-const adminNavItems: NavItem[] = [
-    ...shopNavItems,
+const adminExtraItems: NavItem[] = [
     { href: '/shop/users', label: 'Usuarios', icon: Users },
+    { href: '/shop/dashboard', label: 'Auditoría', icon: LayoutDashboard },
 ]
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+  { href: '/workshop/dashboard', label: 'Panel de Control', icon: Home },
   { href: '/workshop/contracts', label: 'Contratos', icon: FileText },
   { href: '/workshop/orders', label: 'Pedidos', icon: Package },
 ];
@@ -56,24 +55,24 @@ export function MainSidebar() {
 
   if (user) {
     if (user.role === 'admin') {
-      navItems = adminNavItems;
-    } else { // For 'shop' and 'workshop' roles
-      if (user.designations.includes('tienda')) {
-        navItems.push(...shopNavItems.filter(item => item.href !== '/shop/users')); // Exclude users for non-admins
-      }
-      if (user.designations.includes('taller')) {
-        // If they only have workshop, only show that. If they have both, it's already covered.
-        // We only add workshop items if they don't have shop access, or if we want to merge menus.
-        // For distinct sidebars based on roles, this logic works.
-        if (!user.designations.includes('tienda')) {
-            navItems = workshopNavItems;
-        } else {
-            // If user has both designations, add workshop-specific items if they don't exist
-            if (!navItems.some(item => item.href === '/workshop/orders')) {
-                navItems.push({ href: '/workshop/orders', label: 'Pedidos Taller', icon: Package });
+      navItems = [...shopNavItems, ...adminExtraItems];
+    } else {
+        if (user.designations.includes('tienda')) {
+            navItems.push(...shopNavItems);
+        }
+        if (user.designations.includes('taller')) {
+            if (!user.designations.includes('tienda')) {
+                navItems = workshopNavItems;
+            } else {
+                // User has both, add workshop items if they are not already present by label
+                const existingLabels = new Set(navItems.map(i => i.label));
+                workshopNavItems.forEach(item => {
+                    if (!existingLabels.has(item.label)) {
+                        navItems.push(item);
+                    }
+                });
             }
         }
-      }
     }
   }
 

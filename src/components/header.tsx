@@ -18,7 +18,6 @@ interface NavItem {
 }
 
 const shopNavItems: NavItem[] = [
-  { href: '/shop/dashboard', label: 'Panel de control', icon: Home },
   { href: '/shop/quotations', label: 'Cotizaciones', icon: FileClock },
   { href: '/shop/contracts', label: 'Contratos', icon: FileText },
   { href: '/shop/orders', label: 'Pedidos', icon: Package },
@@ -26,19 +25,19 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
 ];
 
-const adminNavItems: NavItem[] = [
-    ...shopNavItems,
+const adminExtraItems: NavItem[] = [
     { href: '/shop/users', label: 'Usuarios', icon: Users },
+    { href: '/shop/dashboard', label: 'Auditoría', icon: LayoutDashboard },
 ]
 
 const workshopNavItems: NavItem[] = [
-  { href: '/workshop/dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+  { href: '/workshop/dashboard', label: 'Panel de Control', icon: Home },
   { href: '/workshop/contracts', label: 'Contratos', icon: FileText },
   { href: '/workshop/orders', label: 'Pedidos', icon: Package },
 ];
 
 const pageTitles: { [key: string]: string } = {
-  '/shop/dashboard': 'Panel de control',
+  '/shop/dashboard': 'Auditoría',
   '/shop/quotations': 'Cotizaciones',
   '/shop/quotations/new': 'Nueva Cotización',
   '/shop/contracts': 'Contratos',
@@ -72,16 +71,23 @@ export function Header() {
   let navItems: NavItem[] = [];
   if (user) {
     if (user.role === 'admin') {
-      navItems = adminNavItems;
-    } else { // For 'shop' and 'workshop' roles
-      if (user.designations.includes('tienda')) {
-        navItems.push(...shopNavItems.filter(item => item.href !== '/shop/users'));
-      }
-      if (user.designations.includes('taller')) {
-        if (!user.designations.includes('tienda')) {
-          navItems = workshopNavItems;
+      navItems = [...shopNavItems, ...adminExtraItems];
+    } else {
+        if (user.designations.includes('tienda')) {
+            navItems.push(...shopNavItems);
         }
-      }
+        if (user.designations.includes('taller')) {
+            if (!user.designations.includes('tienda')) {
+                navItems = workshopNavItems;
+            } else {
+                const existingLabels = new Set(navItems.map(i => i.label));
+                workshopNavItems.forEach(item => {
+                    if (!existingLabels.has(item.label)) {
+                        navItems.push(item);
+                    }
+                });
+            }
+        }
     }
   }
 

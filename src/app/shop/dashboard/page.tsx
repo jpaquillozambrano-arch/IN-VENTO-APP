@@ -51,7 +51,7 @@ const capitalize = (s: string) => {
 
 // Data preparation for the chart
 const monthlyContractData = mockContracts.reduce((acc, contract) => {
-  const monthName = format(contract.deliveryDate, 'MMM', { locale: es });
+  const monthName = format(new Date(contract.deliveryDate), 'MMM', { locale: es });
   
   if (!acc[monthName]) {
     acc[monthName] = { name: monthName, completed: 0, failed: 0, total: 0 };
@@ -78,20 +78,20 @@ const chartData = Object.values(monthlyContractData).sort((a, b) => {
 const chartConfig = {
   total: {
     label: 'Ventas Totales',
-    color: 'hsl(36 100% 64%)', // Accent Orange
+    color: 'hsl(var(--accent))',
   },
   completed: {
     label: 'Entregados',
-    color: 'hsl(142.1 76.2% 36.3%)', // Green
+    color: 'hsl(var(--chart-2))',
   },
   failed: {
     label: 'Fallidos',
-    color: 'hsl(0 84.2% 60.2%)', // Red (destructive)
+    color: 'hsl(var(--destructive))',
   },
 } satisfies ChartConfig;
 
 
-export default function ShopDashboard() {
+export default function AdminDashboardPage() {
   const pendingQuotations = mockQuotations.filter(q => q.status === 'pending');
   const activeContracts = mockContracts.filter(c => c.status === 'in_process');
   const totalRevenue = mockContracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
@@ -112,7 +112,7 @@ export default function ShopDashboard() {
     let title = '';
     let filteredContracts: Contract[] = [];
 
-    const contractsInMonth = mockContracts.filter(c => getMonth(c.deliveryDate) === monthIndex);
+    const contractsInMonth = mockContracts.filter(c => getMonth(new Date(c.deliveryDate)) === monthIndex);
 
     switch(type) {
       case 'completed':
@@ -157,7 +157,7 @@ export default function ShopDashboard() {
 
   return (
     <>
-      <PageHeader title="Panel de control" description="Un resumen de la actividad de tu tienda." />
+      <PageHeader title="Auditoría" description="Un resumen de toda la actividad de la organización." />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatCard title="Ingresos Totales" value={`$${totalRevenue.toLocaleString()}`} icon={DollarSign} description="De proyectos completados" />
         <div onClick={() => handleStatCardClick('activeContracts')} className="cursor-pointer">
@@ -168,14 +168,14 @@ export default function ShopDashboard() {
         </div>
       </div>
 
-      <div className="grid gap-8 mt-8 md:grid-cols-2">
+      <div className="grid gap-8 mt-8">
         <Card>
             <CardHeader>
-                <CardTitle>Rendimiento de Contratos</CardTitle>
+                <CardTitle>Rendimiento de Contratos (Mensual)</CardTitle>
                 <CardDescription>Ventas totales, contratos entregados y fallidos por mes. Haz clic en las barras para ver detalles.</CardDescription>
             </CardHeader>
             <CardContent>
-                <ChartContainer config={chartConfig} className="h-[250px] w-full">
+                <ChartContainer config={chartConfig} className="h-[300px] w-full">
                     <BarChart accessibilityLayer data={chartData}>
                         <CartesianGrid vertical={false} />
                         <XAxis
@@ -194,27 +194,6 @@ export default function ShopDashboard() {
                         <Bar dataKey="failed" fill="var(--color-failed)" radius={[4, 4, 0, 0]} onClick={(data) => handleBarClick(data, 'failed')} cursor="pointer" />
                     </BarChart>
                 </ChartContainer>
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <CardTitle>Contratos Recientes</CardTitle>
-                <CardDescription>Tus contratos actualizados más recientemente.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-                <div className="divide-y divide-border">
-                    {[...mockContracts].sort((a,b) => b.deliveryDate.getTime() - a.deliveryDate.getTime()).slice(0, 4).map(item => (
-                        <div key={item.id} className="p-4 flex items-center justify-between hover:bg-muted/50">
-                            <div>
-                                <p className="font-medium">{item.projectDescription}</p>
-                                <p className="text-sm text-muted-foreground">
-                                    Vence el {format(item.deliveryDate, 'd MMM, yyyy', { locale: es })}
-                                </p>
-                            </div>
-                            <Badge variant={getStatusBadgeVariant(item.status)}>{capitalize(item.status)}</Badge>
-                        </div>
-                    ))}
-                </div>
             </CardContent>
         </Card>
       </div>
