@@ -1,7 +1,7 @@
 'use client';
 
 import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem, StockOrderStatus } from '@/lib/types';
-import { mockUsers as initialUsers, mockContracts as initialContracts } from '@/lib/mock-data';
+import { mockUsers as initialUsers, mockContracts as initialContracts, mockQuotations } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -38,11 +38,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const parseContractDates = (contract: Contract): Contract => ({
-  ...contract,
-  deliveryDate: new Date(contract.deliveryDate),
-});
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -100,7 +95,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     } catch (error) {
       console.error('Failed to parse from localStorage', error);
-      // Reset state on error
       setUsers(initialUsers);
       const contractsWithProgress = initialContracts.map(c => ({...c, progress: c.progress ?? (c.status === 'completed' ? 100 : Math.floor(Math.random() * 80))}));
       setContracts(contractsWithProgress);
@@ -116,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const getDashboardRoute = (user: User | null): string => {
       if (!user) return '/';
       if (user.role === 'admin') return '/shop/dashboard';
-      if (user.designations.includes('tienda')) return '/shop/dashboard';
+      if (user.designations.includes('tienda')) return '/shop/quotations';
       if (user.designations.includes('taller')) return '/workshop/dashboard';
       return '/';
   }
@@ -125,30 +119,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loading) return;
 
     const isAuthPage = pathname === '/';
-    const isShopRoute = pathname.startsWith('/shop');
-    const isWorkshopRoute = pathname.startsWith('/workshop');
+    const isShopDashboard = pathname === '/shop/dashboard';
 
     if (!user && !isAuthPage) {
-      router.push('/');
+        router.push('/');
     } else if (user) {
-      if (isAuthPage) {
-        router.push(getDashboardRoute(user));
-        return;
-      }
-      
-      const canAccessShop = user.role === 'admin' || user.designations.includes('tienda');
-      const canAccessWorkshop = user.role === 'admin' || user.designations.includes('taller');
-      const canAccessAdminUsers = user.role === 'admin';
+        if (isAuthPage) {
+            router.push(getDashboardRoute(user));
+            return;
+        }
 
-      if (isShopRoute && !canAccessShop) {
-        router.push(getDashboardRoute(user));
-      }
-      if (isWorkshopRoute && !canAccessWorkshop) {
-        router.push(getDashboardRoute(user));
-      }
-      if (pathname.startsWith('/shop/users') && !canAccessAdminUsers) {
-        router.push(getDashboardRoute(user));
-      }
+        const canAccessShopDashboard = user.role === 'admin';
+        if (isShopDashboard && !canAccessShopDashboard) {
+            router.push(getDashboardRoute(user));
+        }
+
+        const canAccessShop = user.designations.includes('tienda') || user.role === 'admin';
+        const canAccessWorkshop = user.designations.includes('taller') || user.role === 'admin';
+
+        if (pathname.startsWith('/shop/') && !pathname.startsWith('/shop/dashboard') && !canAccessShop) {
+            router.push(getDashboardRoute(user));
+        }
+        if (pathname.startsWith('/workshop/') && !canAccessWorkshop) {
+            router.push(getDashboardRoute(user));
+        }
     }
   }, [user, loading, pathname, router]);
 
@@ -202,15 +196,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-users', JSON.stringify(updatedUsers));
   };
 
-  const assignWorkshop = () => {
+  const assignWorkshop = (): string => {
     const workshopUsers = users.filter(u => u.designations.includes('taller'));
-    return workshopUsers.length > 0
-      ? workshopUsers[Math.floor(Math.random() * workshopUsers.length)]
-      : null;
+    if (workshopUsers.length === 0) return 'unassigned';
+    
+    const contractsPerWorkshop = contracts.reduce((acc, contract) => {
+      acc[contract.assignedWorkshopId] = (acc[contract.assignedWorkshopId] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+
+    // Find the workshop user with the fewest contracts
+    let leastBusyUser = workshopUsers[0];
+    let minContracts = contractsPerWorkshop[leastBusyUser.id] || 0;
+
+    for (let i = 1; i < workshopUsers.length; i++) {
+      const currentUser = workshopUsers[i];
+      const userContracts = contractsPerWorkshop[currentUser.id] || 0;
+      if (userContracts < minContracts) {
+        minContracts = userContracts;
+        leastBusyUser = currentUser;
+      }
+    }
+    
+    return leastBusyUser.id;
   }
 
+
   const addContract = (quotation: Quotation) => {
-    const assignedWorkshop = assignWorkshop();
+    const assignedWorkshopId = assignWorkshop();
 
     const newContract: Contract = {
       id: `contract-${Date.now()}`,
@@ -219,11 +232,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       projectDescription: quotation.projectDescription,
       materials: quotation.materials,
       totalAmount: quotation.totalPrice,
-      advanceAmount: quotation.totalPrice / 2, // Assume 50% advance
+      advanceAmount: quotation.totalPrice / 2,
       deliveryDate: quotation.deliveryDate,
       status: 'in_process',
-      shopLocation: 'Tienda Principal', // Placeholder
-      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
+      shopLocation: 'Tienda Principal',
+      assignedWorkshopId: assignedWorkshopId,
       files: quotation.files,
       progressPhotos: [],
       usedMaterials: [],
@@ -231,13 +244,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       projectLinks: '',
       progress: 0,
     };
-    const updatedContracts = [...contracts, newContract].map(parseContractDates);
+    const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
   const addDirectContract = (contractData: ContractFormData) => {
-    const assignedWorkshop = assignWorkshop();
+    const assignedWorkshopId = assignWorkshop();
     
     const totalAmount = contractData.totalAmount;
 
@@ -256,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deliveryDate: contractData.deliveryDate,
       status: 'in_process',
       shopLocation: 'Tienda Principal',
-      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned',
+      assignedWorkshopId: assignedWorkshopId,
       files: contractData.files || [],
       progressPhotos: [],
       usedMaterials: [],
@@ -264,13 +277,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       projectLinks: contractData.projectLinks || '',
       progress: 0,
     };
-    const updatedContracts = [...contracts, newContract].map(parseContractDates);
+    const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   };
 
   const updateContract = (updatedContract: Contract) => {
-    const updatedContracts = contracts.map(c => c.id === updatedContract.id ? updatedContract : c).map(parseContractDates);
+    const updatedContracts = contracts.map(c => c.id === updatedContract.id ? updatedContract : c);
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
   }
@@ -285,7 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const assignedWorkshop = assignWorkshop();
+    const assignedWorkshopId = assignWorkshop();
 
     const newOrder: StockOrder = {
       id: `stock-order-${Date.now()}`,
@@ -293,7 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       items,
       status: 'pending',
       creationDate: new Date(),
-      assignedWorkshopId: assignedWorkshop ? assignedWorkshop.id : 'unassigned'
+      assignedWorkshopId: assignedWorkshopId
     };
 
     const updatedOrders = [...stockOrders, newOrder];
