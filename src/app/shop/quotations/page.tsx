@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { MoreHorizontal } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { mockQuotations } from '@/lib/mock-data';
 import type { Quotation } from '@/lib/types';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -32,7 +31,7 @@ const getStatusBadgeVariant = (status: Quotation['status']): 'default' | 'second
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function QuotationsPage() {
-  const { addContract } = useAuth();
+  const { quotations, addContract } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -44,6 +43,8 @@ export default function QuotationsPage() {
     });
     router.push('/shop/contracts');
   };
+  
+  const pendingQuotations = quotations.filter(q => q.status === 'pending');
 
   return (
     <>
@@ -68,7 +69,7 @@ export default function QuotationsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockQuotations.map((quote) => (
+              {pendingQuotations.map((quote) => (
                 <TableRow key={quote.id}>
                   <TableCell>
                     <div className="font-medium">{quote.client.name}</div>
@@ -97,6 +98,13 @@ export default function QuotationsPage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {pendingQuotations.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center">
+                    No hay cotizaciones pendientes.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

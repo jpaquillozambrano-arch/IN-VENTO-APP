@@ -1,7 +1,7 @@
 'use client';
 
 import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem, StockOrderStatus } from '@/lib/types';
-import { mockUsers as initialUsers, mockContracts as initialContracts, mockQuotations } from '@/lib/mock-data';
+import { mockUsers as initialUsers, mockContracts as initialContracts, mockQuotations as initialQuotations } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +23,7 @@ interface AuthContextType {
   user: User | null;
   users: User[];
   contracts: Contract[];
+  quotations: Quotation[];
   stockOrders: StockOrder[];
   login: (email: string, password?: string) => void;
   logout: () => void;
@@ -31,6 +32,7 @@ interface AuthContextType {
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
   addContract: (quotation: Quotation) => void;
+  updateQuotation: (updatedQuotation: Quotation) => void;
   addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
   addStockOrder: (items: StockOrderItem[]) => void;
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
+  const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [stockOrders, setStockOrders] = useState<StockOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -79,6 +82,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setContracts(contractsWithProgress);
         localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
       }
+      
+      let storedQuotationsRaw = localStorage.getItem('invento-quotations');
+      if (storedQuotationsRaw) {
+        const quotationsFromStorage = JSON.parse(storedQuotationsRaw).map((q: Quotation) => ({
+          ...q,
+          creationDate: new Date(q.creationDate),
+          deliveryDate: new Date(q.deliveryDate),
+        }));
+        setQuotations(quotationsFromStorage);
+      } else {
+        setQuotations(initialQuotations);
+        localStorage.setItem('invento-quotations', JSON.stringify(initialQuotations));
+      }
 
       const storedStockOrdersRaw = localStorage.getItem('invento-stock-orders');
       if (storedStockOrdersRaw) {
@@ -98,9 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsers(initialUsers);
       const contractsWithProgress = initialContracts.map(c => ({...c, progress: c.progress ?? (c.status === 'completed' ? 100 : Math.floor(Math.random() * 80))}));
       setContracts(contractsWithProgress);
+      setQuotations(initialQuotations);
       setStockOrders([]);
       localStorage.setItem('invento-users', JSON.stringify(initialUsers));
       localStorage.setItem('invento-contracts', JSON.stringify(contractsWithProgress));
+      localStorage.setItem('invento-quotations', JSON.stringify(initialQuotations));
       localStorage.removeItem('invento-user');
       localStorage.removeItem('invento-stock-orders');
     }
@@ -119,8 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loading) return;
 
     const isAuthPage = pathname === '/';
-    const isShopDashboard = pathname === '/shop/dashboard';
-
+    
     if (!user && !isAuthPage) {
         router.push('/');
     } else if (user) {
@@ -130,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         const canAccessShopDashboard = user.role === 'admin';
-        if (isShopDashboard && !canAccessShopDashboard) {
+        if (pathname.startsWith('/shop/dashboard') && !canAccessShopDashboard) {
             router.push(getDashboardRoute(user));
         }
 
@@ -221,7 +238,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return leastBusyUser.id;
   }
 
-
   const addContract = (quotation: Quotation) => {
     const assignedWorkshopId = assignWorkshop();
 
@@ -233,7 +249,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       materials: quotation.materials,
       totalAmount: quotation.totalPrice,
       advanceAmount: quotation.totalPrice / 2,
-      deliveryDate: quotation.deliveryDate,
+      deliveryDate: new Date(quotation.deliveryDate),
       status: 'in_process',
       shopLocation: 'Tienda Principal',
       assignedWorkshopId: assignedWorkshopId,
@@ -247,6 +263,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updatedContracts = [...contracts, newContract];
     setContracts(updatedContracts);
     localStorage.setItem('invento-contracts', JSON.stringify(updatedContracts));
+
+    // Update quotation status
+    updateQuotation({ ...quotation, status: 'approved' });
+  };
+  
+  const updateQuotation = (updatedQuotation: Quotation) => {
+    const updatedQuotations = quotations.map(q => q.id === updatedQuotation.id ? updatedQuotation : q);
+    setQuotations(updatedQuotations);
+    localStorage.setItem('invento-quotations', JSON.stringify(updatedQuotations));
   };
 
   const addDirectContract = (contractData: ContractFormData) => {
@@ -266,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       materials: contractData.materials,
       totalAmount: totalAmount,
       advanceAmount: contractData.advanceAmount,
-      deliveryDate: contractData.deliveryDate,
+      deliveryDate: new Date(contractData.deliveryDate),
       status: 'in_process',
       shopLocation: 'Tienda Principal',
       assignedWorkshopId: assignedWorkshopId,
@@ -338,7 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  const value = { user, users, contracts, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, addDirectContract, updateContract, addStockOrder, updateStockOrderStatus };
+  const value = { user, users, contracts, quotations, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, updateQuotation, addDirectContract, updateContract, addStockOrder, updateStockOrderStatus };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;
