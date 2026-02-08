@@ -21,11 +21,11 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Download } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft } from 'lucide-react';
 import { InvoicePreview } from '@/components/shop/invoice-preview';
 import { ReceiptPreview } from '@/components/shop/receipt-preview';
+import { InventoLogo } from '@/components/icons';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -78,7 +78,6 @@ export default function ContractsPage() {
       if (docType === 'ticket') {
         setStep('preview');
       } else {
-        // Initialize form with existing client data
         setClientDocData({
           name: selectedContract?.client.name || '',
           email: selectedContract?.client.email || '',
@@ -97,25 +96,28 @@ export default function ContractsPage() {
     
     setIsClosing(true);
     
-    const updatedContract: Contract = {
-      ...selectedContract,
-      status: 'completed',
-      progress: 100,
-      closingDocumentType: docType,
-      closingDocumentData: docType === 'ticket' ? null : clientDocData
-    };
-
-    updateContract(updatedContract);
-    
-    toast({
-      title: 'Contrato Finalizado',
-      description: `El contrato ${selectedContract.id} ha sido entregado y cerrado con éxito.`,
-    });
-
+    // Trigger Print
     setTimeout(() => {
-      setIsClosing(false);
-      resetClosingState();
-    }, 1000);
+        window.print();
+        
+        const updatedContract: Contract = {
+            ...selectedContract,
+            status: 'completed',
+            progress: 100,
+            closingDocumentType: docType,
+            closingDocumentData: docType === 'ticket' ? null : clientDocData
+        };
+
+        updateContract(updatedContract);
+        
+        toast({
+            title: 'Contrato Finalizado',
+            description: `El contrato ${selectedContract.id} ha sido entregado y el comprobante ha sido enviado a la cola de impresión.`,
+        });
+
+        setIsClosing(false);
+        resetClosingState();
+    }, 500);
   };
 
   return (
@@ -183,6 +185,74 @@ export default function ContractsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Printable Thermal Receipt (Visible only during print) */}
+      {selectedContract && (
+        <div id="thermal-receipt" className="hidden print:block">
+            <div className="text-center mb-4 border-b border-black pb-2">
+                <div className="flex justify-center mb-1">
+                    <InventoLogo className="h-10 w-auto" />
+                </div>
+                <h1 className="text-lg font-bold">IN_VENTO</h1>
+                <p className="text-xs">RUC: 20123456789</p>
+                <p className="text-xs">Av. Principal 123, Miraflores</p>
+                <p className="text-xs">Lima, Perú</p>
+            </div>
+            
+            <div className="mb-4 text-xs border-b border-black pb-2">
+                <p className="font-bold uppercase mb-1">{capitalize(docType)} Electrónica</p>
+                <p>Nº: {docType.charAt(0).toUpperCase()}001-{selectedContract.id.slice(-6)}</p>
+                <p>Fecha: {format(new Date(), 'dd/MM/yyyy HH:mm')}</p>
+            </div>
+
+            <div className="mb-4 text-xs border-b border-black pb-2">
+                <p className="font-bold">CLIENTE:</p>
+                <p>{clientDocData.name || selectedContract.client.name}</p>
+                {clientDocData.identifier && (
+                    <p>{docType === 'factura' ? 'RUC:' : 'DNI:'} {clientDocData.identifier}</p>
+                )}
+                {clientDocData.address && <p>{clientDocData.address}</p>}
+            </div>
+
+            <table className="w-full text-xs mb-4">
+                <thead>
+                    <tr className="border-b border-black">
+                        <th className="text-left pb-1">Desc.</th>
+                        <th className="text-right pb-1">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td className="pt-1">Servicio de Fabricación</td>
+                        <td className="pt-1 text-right">S/ {selectedContract.totalAmount.toFixed(2)}</td>
+                    </tr>
+                    <tr className="text-[9pt] italic">
+                        <td colSpan={2}>{selectedContract.projectDescription}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div className="text-xs border-t border-black pt-2 space-y-1">
+                <div className="flex justify-between">
+                    <span>Monto Total:</span>
+                    <span>S/ {selectedContract.totalAmount.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                    <span>Adelanto:</span>
+                    <span>- S/ {selectedContract.advanceAmount.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-bold text-sm border-t border-dashed border-black pt-1">
+                    <span>SALDO PAGADO:</span>
+                    <span>S/ {(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</span>
+                </div>
+            </div>
+
+            <div className="mt-6 text-center text-[8pt] italic">
+                <p>¡Gracias por confiar en IN_VENTO!</p>
+                <p>Representación impresa de {capitalize(docType)} Electrónica.</p>
+            </div>
+        </div>
+      )}
 
       {/* Diálogo de Cierre de Contrato */}
       <Dialog open={!!selectedContract} onOpenChange={(open) => !open && resetClosingState()}>
@@ -296,7 +366,7 @@ export default function ContractsPage() {
 
               {/* STEP 3: PREVIEW */}
               {step === 'preview' && (
-                <div className="max-h-[60vh] overflow-y-auto border rounded-md">
+                <div className="max-h-[60vh] overflow-y-auto border rounded-md p-4">
                    {docType === 'factura' && (
                      <InvoicePreview data={{
                         clientName: clientDocData.name,
@@ -326,9 +396,6 @@ export default function ContractsPage() {
                            <p>Saldo Pagado: ${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</p>
                            <p className="mt-2 border-t pt-2 text-center font-bold">PAGADO COMPLETAMENTE</p>
                         </div>
-                        <Button variant="outline" className="w-full">
-                           <Printer className="mr-2 h-4 w-4" /> Imprimir Ticket
-                        </Button>
                      </div>
                    )}
                 </div>
@@ -354,7 +421,8 @@ export default function ContractsPage() {
                 </Button>
               ) : (
                 <Button onClick={handleCloseContract} disabled={isClosing}>
-                  {isClosing ? 'Procesando...' : 'Confirmar y Finalizar'}
+                  <Printer className="mr-2 h-4 w-4" />
+                  {isClosing ? 'Procesando...' : 'Confirmar, Imprimir y Cerrar'}
                 </Button>
               )}
             </div>
