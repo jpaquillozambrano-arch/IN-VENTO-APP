@@ -1,10 +1,11 @@
+
 'use client'
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { mockContracts, mockQuotations } from '@/lib/mock-data';
-import { FileClock, CircleDot, DollarSign, List, X, User } from 'lucide-react';
+import { useAuth } from '@/contexts/auth-context';
+import { FileClock, CircleDot, DollarSign, User } from 'lucide-react';
 import type { Contract, Quotation, Client } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { format, parse, getMonth } from 'date-fns';
@@ -14,7 +15,6 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 
 const StatCard = ({ title, value, icon: Icon, description }: { title: string, value: string | number, icon: React.ElementType, description?: string }) => (
     <Card>
@@ -49,52 +49,12 @@ const capitalize = (s: string) => {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-// Data preparation for the chart
-const monthlyContractData = mockContracts.reduce((acc, contract) => {
-  const monthName = format(new Date(contract.deliveryDate), 'MMM', { locale: es });
-  
-  if (!acc[monthName]) {
-    acc[monthName] = { name: monthName, completed: 0, failed: 0, total: 0 };
-  }
-
-  if (contract.status === 'completed') {
-    acc[monthName].completed += contract.totalAmount;
-  } else if (contract.status === 'failed') {
-    acc[monthName].failed += contract.totalAmount;
-  }
-  // Total is the sum of completed and failed for the purpose of this chart
-  acc[monthName].total = acc[monthName].completed + acc[monthName].failed;
-
-
-  return acc;
-}, {} as Record<string, { name: string; completed: number; failed: number; total: number }>);
-
-const chartData = Object.values(monthlyContractData).sort((a, b) => {
-    const dateA = parse(a.name, 'MMM', new Date(), { locale: es });
-    const dateB = parse(b.name, 'MMM', new Date(), { locale: es });
-    return dateA.getTime() - dateB.getTime();
-});
-
-const chartConfig = {
-  total: {
-    label: 'Ventas Totales',
-    color: 'hsl(var(--accent))',
-  },
-  completed: {
-    label: 'Entregados',
-    color: 'hsl(var(--chart-2))',
-  },
-  failed: {
-    label: 'Fallidos',
-    color: 'hsl(var(--destructive))',
-  },
-} satisfies ChartConfig;
-
-
 export default function AdminDashboardPage() {
-  const pendingQuotations = mockQuotations.filter(q => q.status === 'pending');
-  const activeContracts = mockContracts.filter(c => c.status === 'in_process');
-  const totalRevenue = mockContracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
+  const { contracts, quotations } = useAuth();
+  
+  const pendingQuotations = quotations.filter(q => q.status === 'pending');
+  const activeContracts = contracts.filter(c => c.status === 'in_process');
+  const totalRevenue = contracts.filter(c => c.status === 'completed').reduce((sum, c) => sum + c.totalAmount, 0);
 
   const [isContractsDialogOpen, setIsContractsDialogOpen] = useState(false);
   const [contractsDialogData, setContractsDialogData] = useState<{ title: string, contracts: Contract[] }>({ title: '', contracts: [] });
@@ -105,6 +65,49 @@ export default function AdminDashboardPage() {
   const [isListDialogOpen, setIsListDialogOpen] = useState(false);
   const [listDialogData, setListDialogData] = useState<{ title: string; items: (Quotation | Contract)[], type: 'quotation' | 'contract' } | null>(null);
 
+  // Data preparation for the chart based on REAL contracts
+  const chartData = useMemo(() => {
+    const monthlyData = contracts.reduce((acc, contract) => {
+      const dateToUse = contract.status === 'completed' && contract.closedDate ? new Date(contract.closedDate) : new Date(contract.deliveryDate);
+      const monthName = format(dateToUse, 'MMM', { locale: es });
+      
+      if (!acc[monthName]) {
+        acc[monthName] = { name: monthName, completed: 0, failed: 0, total: 0 };
+      }
+
+      if (contract.status === 'completed') {
+        acc[monthName].completed += contract.totalAmount;
+        acc[monthName].total += contract.totalAmount;
+      } else if (contract.status === 'failed') {
+        acc[monthName].failed += contract.totalAmount;
+        acc[monthName].total += contract.totalAmount;
+      }
+
+      return acc;
+    }, {} as Record<string, { name: string; completed: number; failed: number; total: number }>);
+
+    return Object.values(monthlyData).sort((a, b) => {
+        const dateA = parse(a.name, 'MMM', new Date(), { locale: es });
+        const dateB = parse(b.name, 'MMM', new Date(), { locale: es });
+        return dateA.getTime() - dateB.getTime();
+    });
+  }, [contracts]);
+
+  const chartConfig = {
+    total: {
+      label: 'Ventas Totales',
+      color: 'hsl(var(--accent))',
+    },
+    completed: {
+      label: 'Entregados',
+      color: 'hsl(var(--chart-2))',
+    },
+    failed: {
+      label: 'Fallidos',
+      color: 'hsl(var(--destructive))',
+    },
+  } satisfies ChartConfig;
+
 
   const handleBarClick = (data: any, type: 'completed' | 'failed' | 'total') => {
     const monthIndex = parse(data.name, 'MMM', new Date(), { locale: es }).getMonth();
@@ -112,7 +115,10 @@ export default function AdminDashboardPage() {
     let title = '';
     let filteredContracts: Contract[] = [];
 
-    const contractsInMonth = mockContracts.filter(c => getMonth(new Date(c.deliveryDate)) === monthIndex);
+    const contractsInMonth = contracts.filter(c => {
+        const dateToUse = c.status === 'completed' && c.closedDate ? new Date(c.closedDate) : new Date(c.deliveryDate);
+        return getMonth(dateToUse) === monthIndex;
+    });
 
     switch(type) {
       case 'completed':
@@ -172,7 +178,7 @@ export default function AdminDashboardPage() {
         <Card>
             <CardHeader>
                 <CardTitle>Rendimiento de Contratos (Mensual)</CardTitle>
-                <CardDescription>Ventas totales, contratos entregados y fallidos por mes. Haz clic en las barras para ver detalles.</CardDescription>
+                <CardDescription>Ventas totales, contratos entregados y fallidos por mes basados en contratos registrados.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-[300px] w-full">
@@ -185,7 +191,7 @@ export default function AdminDashboardPage() {
                             axisLine={false}
                         />
                         <YAxis
-                          tickFormatter={(value) => `$${value / 1000}k`}
+                          tickFormatter={(value) => `$${value}`}
                         />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         <ChartLegend content={<ChartLegendContent />} />

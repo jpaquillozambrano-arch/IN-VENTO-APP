@@ -1,3 +1,4 @@
+
 'use client'
 
 import { useState } from 'react';
@@ -66,7 +67,11 @@ export default function WorkshopDashboard() {
   const { user, contracts: allContracts } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   
-  const contracts = user ? allContracts.filter(c => c.assignedWorkshopId === user.id) : [];
+  // If user is admin, show all contracts. Otherwise, filter by assignedWorkshopId
+  const contracts = user?.role === 'admin' 
+    ? allContracts 
+    : allContracts.filter(c => c.assignedWorkshopId === user?.id);
+
   const activeContracts = contracts.filter(c => c.status === 'in_process');
 
   const contractsByDate = activeContracts.reduce((acc, contract) => {
@@ -85,8 +90,6 @@ export default function WorkshopDashboard() {
   const DayWithTooltip = (props: DayProps) => {
     const { date, displayMonth } = props;
     
-    // DayPicker can sometimes call this for days not in the current month.
-    // We can check `displayMonth` to ensure we're only rendering for the current view.
     if (!displayMonth) {
       return <div />;
     }
@@ -150,7 +153,7 @@ export default function WorkshopDashboard() {
     <>
       <PageHeader 
         title="Panel de Control del Taller" 
-        description="Calendario de entregas y lista de proyectos activos." 
+        description={user?.role === 'admin' ? "Vista de administrador: supervisando todos los talleres." : "Calendario de entregas y lista de proyectos activos."}
       />
       
       <div className="grid gap-6 md:grid-cols-3">
