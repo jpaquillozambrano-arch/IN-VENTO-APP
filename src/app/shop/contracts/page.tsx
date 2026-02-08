@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -17,13 +18,15 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogDescription, 
-  DialogFooter,
-  DialogTrigger
+  DialogFooter
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, FileText, Printer, Receipt } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Download } from 'lucide-react';
+import { InvoicePreview } from '@/components/shop/invoice-preview';
+import { ReceiptPreview } from '@/components/shop/receipt-preview';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -44,14 +47,51 @@ const capitalize = (s: string) => {
 export default function ContractsPage() {
   const { contracts, updateContract } = useAuth();
   const { toast } = useToast();
+  
+  // States for the closing process
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [docType, setDocType] = useState<'factura' | 'boleta' | 'ticket'>('ticket');
+  const [step, setStep] = useState<'summary' | 'details' | 'preview'>('summary');
   const [isClosing, setIsClosing] = useState(false);
+
+  // States for client data in the document
+  const [clientDocData, setClientDocData] = useState({
+    name: '',
+    identifier: '', // RUC or DNI
+    address: '',
+    email: ''
+  });
 
   // Filter only active contracts (in_process) and sort them by ID descending (newest first)
   const activeContracts = contracts
     .filter((contract) => contract.status === 'in_process')
     .sort((a, b) => b.id.localeCompare(a.id));
+
+  const resetClosingState = () => {
+    setSelectedContract(null);
+    setStep('summary');
+    setDocType('ticket');
+    setClientDocData({ name: '', identifier: '', address: '', email: '' });
+  };
+
+  const handleNextStep = () => {
+    if (step === 'summary') {
+      if (docType === 'ticket') {
+        setStep('preview');
+      } else {
+        // Initialize form with existing client data
+        setClientDocData({
+          name: selectedContract?.client.name || '',
+          email: selectedContract?.client.email || '',
+          identifier: '',
+          address: ''
+        });
+        setStep('details');
+      }
+    } else if (step === 'details') {
+      setStep('preview');
+    }
+  };
 
   const handleCloseContract = () => {
     if (!selectedContract) return;
@@ -67,13 +107,13 @@ export default function ContractsPage() {
     updateContract(updatedContract);
     
     toast({
-      title: 'Contrato Cerrado',
-      description: `El contrato ${selectedContract.id} ha sido entregado y el saldo ha sido cobrado con éxito. Generando ${docType}...`,
+      title: 'Contrato Finalizado',
+      description: `El contrato ${selectedContract.id} ha sido entregado y cerrado con éxito.`,
     });
 
     setTimeout(() => {
       setIsClosing(false);
-      setSelectedContract(null);
+      resetClosingState();
     }, 1000);
   };
 
@@ -144,80 +184,176 @@ export default function ContractsPage() {
       </Card>
 
       {/* Diálogo de Cierre de Contrato */}
-      <Dialog open={!!selectedContract} onOpenChange={(open) => !open && setSelectedContract(null)}>
-        <DialogContent className="max-w-md">
+      <Dialog open={!!selectedContract} onOpenChange={(open) => !open && resetClosingState()}>
+        <DialogContent className={step === 'preview' ? "max-w-4xl" : "max-w-md"}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="text-primary h-6 w-6" />
-              Finalizar y Entregar Proyecto
+              {step === 'summary' && 'Finalizar y Entregar Proyecto'}
+              {step === 'details' && `Datos para la ${capitalize(docType)}`}
+              {step === 'preview' && 'Previsualización del Comprobante'}
             </DialogTitle>
             <DialogDescription>
-              Confirma la entrega del producto y el cobro del saldo restante.
+              {step === 'summary' && 'Confirma la entrega del producto y el cobro del saldo restante.'}
+              {step === 'details' && 'Completa la información del cliente para generar el documento legal.'}
+              {step === 'preview' && 'Revisa el documento antes de finalizar el contrato.'}
             </DialogDescription>
           </DialogHeader>
 
           {selectedContract && (
             <div className="space-y-6 py-4">
-              <div className="bg-muted p-4 rounded-lg space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Total del Proyecto:</span>
-                  <span className="font-semibold">${selectedContract.totalAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Adelanto pagado:</span>
-                  <span className="text-green-600">-${selectedContract.advanceAmount.toFixed(2)}</span>
-                </div>
-                <div className="border-t pt-2 flex justify-between text-base font-bold">
-                  <span>Saldo a Pagar:</span>
-                  <span className="text-primary">${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</span>
-                </div>
-              </div>
+              {/* STEP 1: SUMMARY & DOC TYPE */}
+              {step === 'summary' && (
+                <>
+                  <div className="bg-muted p-4 rounded-lg space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Total del Proyecto:</span>
+                      <span className="font-semibold">${selectedContract.totalAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Adelanto pagado:</span>
+                      <span className="text-green-600">-${selectedContract.advanceAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="border-t pt-2 flex justify-between text-base font-bold">
+                      <span>Saldo a Pagar:</span>
+                      <span className="text-primary">${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</span>
+                    </div>
+                  </div>
 
-              <div className="space-y-3">
-                <Label>Tipo de Comprobante a Generar</Label>
-                <RadioGroup value={docType} onValueChange={(v: any) => setDocType(v)} className="grid grid-cols-3 gap-2">
-                  <div>
-                    <RadioGroupItem value="factura" id="factura" className="peer sr-only" />
-                    <Label
-                      htmlFor="factura"
-                      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                    >
-                      <FileText className="mb-2 h-6 w-6" />
-                      Factura
-                    </Label>
+                  <div className="space-y-3">
+                    <Label>Tipo de Comprobante a Generar</Label>
+                    <RadioGroup value={docType} onValueChange={(v: any) => setDocType(v)} className="grid grid-cols-3 gap-2">
+                      <div>
+                        <RadioGroupItem value="factura" id="factura" className="peer sr-only" />
+                        <Label
+                          htmlFor="factura"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                        >
+                          <FileText className="mb-2 h-6 w-6" />
+                          Factura
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="boleta" id="boleta" className="peer sr-only" />
+                        <Label
+                          htmlFor="boleta"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                        >
+                          <Receipt className="mb-2 h-6 w-6" />
+                          Boleta
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem value="ticket" id="ticket" className="peer sr-only" />
+                        <Label
+                          htmlFor="ticket"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                        >
+                          <Printer className="mb-2 h-6 w-6" />
+                          Ticket
+                        </Label>
+                      </div>
+                    </RadioGroup>
                   </div>
-                  <div>
-                    <RadioGroupItem value="boleta" id="boleta" className="peer sr-only" />
-                    <Label
-                      htmlFor="boleta"
-                      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                    >
-                      <Receipt className="mb-2 h-6 w-6" />
-                      Boleta
-                    </Label>
+                </>
+              )}
+
+              {/* STEP 2: DETAILS FORM */}
+              {step === 'details' && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="client-name">Nombre / Razón Social</Label>
+                    <Input 
+                      id="client-name" 
+                      value={clientDocData.name} 
+                      onChange={(e) => setClientDocData({...clientDocData, name: e.target.value})}
+                    />
                   </div>
-                  <div>
-                    <RadioGroupItem value="ticket" id="ticket" className="peer sr-only" />
-                    <Label
-                      htmlFor="ticket"
-                      className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
-                    >
-                      <Printer className="mb-2 h-6 w-6" />
-                      Ticket
-                    </Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="identifier">{docType === 'factura' ? 'R.U.C.' : 'D.N.I.'}</Label>
+                    <Input 
+                      id="identifier" 
+                      placeholder={docType === 'factura' ? '20XXXXXXXXX' : 'XXXXXXXX'}
+                      value={clientDocData.identifier} 
+                      onChange={(e) => setClientDocData({...clientDocData, identifier: e.target.value})}
+                    />
                   </div>
-                </RadioGroup>
-              </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Dirección</Label>
+                    <Input 
+                      id="address" 
+                      placeholder="Av. Ejemplo 123..."
+                      value={clientDocData.address} 
+                      onChange={(e) => setClientDocData({...clientDocData, address: e.target.value})}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: PREVIEW */}
+              {step === 'preview' && (
+                <div className="max-h-[60vh] overflow-y-auto border rounded-md">
+                   {docType === 'factura' && (
+                     <InvoicePreview data={{
+                        clientName: clientDocData.name,
+                        clientEmail: clientDocData.email,
+                        clientRuc: clientDocData.identifier,
+                        projectDescription: selectedContract.projectDescription,
+                        items: [{ description: "Saldo de Contrato " + selectedContract.id, amount: selectedContract.totalAmount - selectedContract.advanceAmount }]
+                     }} />
+                   )}
+                   {docType === 'boleta' && (
+                     <ReceiptPreview data={{
+                        clientName: clientDocData.name,
+                        clientDni: clientDocData.identifier,
+                        clientAddress: clientDocData.address,
+                        projectDescription: selectedContract.projectDescription,
+                        items: [{ description: "Saldo de Contrato " + selectedContract.id, amount: selectedContract.totalAmount - selectedContract.advanceAmount }]
+                     }} />
+                   )}
+                   {docType === 'ticket' && (
+                     <div className="p-8 text-center space-y-4">
+                        <Printer className="mx-auto h-12 w-12 text-muted-foreground" />
+                        <h3 className="font-bold text-lg">Ticket de Entrega</h3>
+                        <div className="text-left bg-muted p-4 rounded-md font-mono text-sm">
+                           <p>ID: {selectedContract.id}</p>
+                           <p>Cliente: {selectedContract.client.name}</p>
+                           <p>Total: ${selectedContract.totalAmount.toFixed(2)}</p>
+                           <p>Saldo Pagado: ${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</p>
+                           <p className="mt-2 border-t pt-2 text-center font-bold">PAGADO COMPLETAMENTE</p>
+                        </div>
+                        <Button variant="outline" className="w-full">
+                           <Printer className="mr-2 h-4 w-4" /> Imprimir Ticket
+                        </Button>
+                     </div>
+                   )}
+                </div>
+              )}
             </div>
           )}
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setSelectedContract(null)} disabled={isClosing}>
-              Cancelar
-            </Button>
-            <Button onClick={handleCloseContract} disabled={isClosing}>
-              {isClosing ? 'Procesando...' : 'Confirmar Pago y Cerrar'}
-            </Button>
+          <DialogFooter className="flex justify-between sm:justify-between w-full">
+            <div>
+              {step !== 'summary' && (
+                <Button variant="ghost" onClick={() => setStep(step === 'preview' && docType === 'ticket' ? 'summary' : step === 'preview' ? 'details' : 'summary')}>
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Atrás
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={resetClosingState} disabled={isClosing}>
+                Cancelar
+              </Button>
+              {step !== 'preview' ? (
+                <Button onClick={handleNextStep}>
+                  Continuar <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              ) : (
+                <Button onClick={handleCloseContract} disabled={isClosing}>
+                  {isClosing ? 'Procesando...' : 'Confirmar y Finalizar'}
+                </Button>
+              )}
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
