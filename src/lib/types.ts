@@ -8,7 +8,7 @@ export type User = {
   role: UserRole;
   designations: UserDesignation[];
   password?: string;
-  location?: string; // This can be deprecated or used for a primary location display
+  location?: string;
 };
 
 export type Client = {
@@ -37,6 +37,8 @@ export type Quotation = {
 };
 
 export type ContractStatus = 'in_process' | 'completed' | 'failed';
+export type PaymentMethod = 'efectivo' | 'yape' | 'plin' | 'visa';
+
 export type Contract = {
   id:string;
   quotationId: string;
@@ -57,15 +59,22 @@ export type Contract = {
   progress: number;
   closingDocumentType?: 'factura' | 'boleta' | 'ticket';
   closingDocumentData?: any;
+  paymentMethod?: PaymentMethod;
+  closedDate?: Date;
 };
 
-export type CompletedProject = {
+export type CashClosing = {
   id: string;
-  client: Client;
-  description: string;
-  finalPhotos: string[];
-  deliveryDate: Date;
-  finalStatus: string;
+  date: Date;
+  closedBy: string;
+  totals: {
+    efectivo: number;
+    yape: number;
+    plin: number;
+    visa: number;
+    total: number;
+  };
+  notes?: string;
 };
 
 export type StockOrderStatus = 'pending' | 'accepted' | 'in_process' | 'shipped' | 'received' | 'cancelled';
@@ -78,7 +87,7 @@ export type StockOrderItem = {
 
 export type StockOrder = {
   id: string;
-  requestedBy: string; // User ID of the shop user
+  requestedBy: string;
   items: StockOrderItem[];
   status: StockOrderStatus;
   creationDate: Date;

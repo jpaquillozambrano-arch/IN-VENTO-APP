@@ -7,12 +7,12 @@ import {
   FileText,
   Home,
   LogOut,
-  Factory,
   Users,
   FileJson,
   LayoutDashboard,
   Receipt,
   Package,
+  Calculator,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -34,6 +34,7 @@ const shopNavItems: NavItem[] = [
   { href: '/shop/orders', label: 'Pedidos', icon: Package },
   { href: '/shop/invoicing', label: 'Facturación', icon: FileJson },
   { href: '/shop/receipts', label: 'Boletas', icon: Receipt },
+  { href: '/shop/cash-closing', label: 'Cierre de Caja', icon: Calculator },
 ];
 
 const adminExtraItems: NavItem[] = [
@@ -64,7 +65,6 @@ export function MainSidebar() {
             if (!user.designations.includes('tienda')) {
                 navItems = workshopNavItems;
             } else {
-                // User has both, add workshop items if they are not already present by label
                 const existingLabels = new Set(navItems.map(i => i.label));
                 workshopNavItems.forEach(item => {
                     if (!existingLabels.has(item.label)) {
@@ -75,7 +75,6 @@ export function MainSidebar() {
         }
     }
   }
-
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 bg-card border-r">
@@ -122,9 +121,7 @@ export function MainSidebar() {
                     <LogOut className="h-5 w-5 text-muted-foreground" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>
-                  <p>Cerrar Sesión</p>
-                </TooltipContent>
+                <TooltipContent><p>Cerrar Sesión</p></TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>
