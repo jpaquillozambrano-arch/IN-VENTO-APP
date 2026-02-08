@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -101,7 +100,9 @@ export default function ContractsPage() {
     const updatedContract: Contract = {
       ...selectedContract,
       status: 'completed',
-      progress: 100
+      progress: 100,
+      closingDocumentType: docType,
+      closingDocumentData: docType === 'ticket' ? null : clientDocData
     };
 
     updateContract(updatedContract);
@@ -263,16 +264,18 @@ export default function ContractsPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="client-name">Nombre / Razón Social</Label>
-                    <Input 
+                    <input 
                       id="client-name" 
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       value={clientDocData.name} 
                       onChange={(e) => setClientDocData({...clientDocData, name: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="identifier">{docType === 'factura' ? 'R.U.C.' : 'D.N.I.'}</Label>
-                    <Input 
+                    <input 
                       id="identifier" 
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       placeholder={docType === 'factura' ? '20XXXXXXXXX' : 'XXXXXXXX'}
                       value={clientDocData.identifier} 
                       onChange={(e) => setClientDocData({...clientDocData, identifier: e.target.value})}
@@ -280,8 +283,9 @@ export default function ContractsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="address">Dirección</Label>
-                    <Input 
+                    <input 
                       id="address" 
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       placeholder="Av. Ejemplo 123..."
                       value={clientDocData.address} 
                       onChange={(e) => setClientDocData({...clientDocData, address: e.target.value})}

@@ -55,6 +55,8 @@ export type Contract = {
   procedures: string[];
   projectLinks?: string;
   progress: number;
+  closingDocumentType?: 'factura' | 'boleta' | 'ticket';
+  closingDocumentData?: any;
 };
 
 export type CompletedProject = {
