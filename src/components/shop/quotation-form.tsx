@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Trash2 } from 'lucide-react';
+import { CalendarIcon, Trash2, DollarSign } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -29,6 +29,7 @@ const quotationFormSchema = z.object({
     item: z.string().min(1, 'El nombre del artículo es obligatorio'),
     cost: z.coerce.number().min(0, 'El costo debe ser positivo'),
   })).min(1, 'Se requiere al menos un material'),
+  totalPrice: z.coerce.number().min(0, 'El precio total debe ser positivo'),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
 });
 
@@ -47,6 +48,7 @@ export function QuotationForm() {
       clientPhone: '',
       projectDescription: '',
       materials: [{ item: '', cost: 0 }],
+      totalPrice: 0,
     },
   });
 
@@ -55,12 +57,20 @@ export function QuotationForm() {
     name: 'materials',
   });
 
+  const materials = form.watch('materials');
+
+  // Auto-calculate total price when materials change
+  useEffect(() => {
+    const total = materials.reduce((acc, curr) => acc + (curr.cost || 0), 0);
+    form.setValue('totalPrice', total);
+  }, [materials, form]);
+
   const onSubmit = (data: QuotationFormValues) => {
     setIsSubmitting(true);
     console.log(data); // En una aplicación real, esto sería una llamada a la API
     toast({
       title: 'Cotización Creada',
-      description: `Se ha guardado una nueva cotización para ${data.clientName}.`,
+      description: `Se ha guardado una nueva cotización para ${data.clientName} por un total de $${data.totalPrice}.`,
     });
     // Simular llamada a la API
     setTimeout(() => {
@@ -71,7 +81,7 @@ export function QuotationForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-4xl mx-auto">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-4xl mx-auto pb-20">
         <Card>
           <CardHeader>
             <CardTitle>Información del Cliente</CardTitle>
@@ -104,10 +114,10 @@ export function QuotationForm() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Detalles del Proyecto</CardTitle>
-            <CardDescription>Describe el proyecto y especifica los materiales y costos.</CardDescription>
+            <CardTitle>Detalles del Proyecto y Costos</CardTitle>
+            <CardDescription>Describe el proyecto y especifica los materiales. El encargado debe definir el precio final.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             <FormField control={form.control} name="projectDescription" render={({ field }) => (
               <FormItem>
                 <FormLabel>Descripción del Proyecto</FormLabel>
@@ -117,10 +127,10 @@ export function QuotationForm() {
             )} />
             
             <div>
-              <h3 className="text-sm font-medium mb-2">Materiales y Costos</h3>
-              <div className="space-y-2">
+              <h3 className="text-sm font-medium mb-3">Desglose de Materiales</h3>
+              <div className="space-y-3">
                 {fields.map((field, index) => (
-                  <div key={field.id} className="flex gap-2 items-start">
+                  <div key={field.id} className="flex gap-2 items-start animate-in fade-in slide-in-from-top-1 duration-200">
                     <FormField control={form.control} name={`materials.${index}.item`} render={({ field }) => (
                       <FormItem className="flex-1">
                         <FormControl><Input placeholder="ej., Filamento PLA" {...field} /></FormControl>
@@ -128,52 +138,81 @@ export function QuotationForm() {
                       </FormItem>
                     )} />
                     <FormField control={form.control} name={`materials.${index}.cost`} render={({ field }) => (
-                      <FormItem className="w-28">
-                         <FormControl><Input type="number" placeholder="Costo" {...field} /></FormControl>
+                      <FormItem className="w-32">
+                         <div className="relative">
+                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">$</span>
+                           <FormControl><Input type="number" step="0.01" className="pl-6" placeholder="Costo" {...field} /></FormControl>
+                         </div>
                          <FormMessage />
                       </FormItem>
                     )} />
-                    <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}><Trash2 /></Button>
+                    <Button type="button" variant="ghost" size="icon" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => remove(index)} disabled={fields.length === 1}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 ))}
               </div>
-              <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => append({ item: '', cost: 0 })}>
-                Añadir Material
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => append({ item: '', cost: 0 })}>
+                + Añadir Material
               </Button>
             </div>
 
-            <FormField control={form.control} name="deliveryDate" render={({ field }) => (
-              <FormItem className="flex flex-col">
-                <FormLabel>Fecha de Entrega Estimada</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, 'PPP', { locale: es }) : <span>Elige una fecha</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es} />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            )} />
+            <div className="pt-4 border-t grid md:grid-cols-2 gap-6">
+              <FormField control={form.control} name="totalPrice" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-lg font-bold flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-primary" />
+                    Precio Total de Cotización
+                  </FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      step="0.01" 
+                      className="text-xl font-bold h-12 border-primary/50 focus-visible:ring-primary" 
+                      placeholder="0.00" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Este es el precio final que se le presentará al cliente.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="deliveryDate" render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Fecha de Entrega Estimada</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button variant="outline" className={cn("pl-3 text-left font-normal h-12", !field.value && "text-muted-foreground")}>
+                          {field.value ? format(field.value, 'PPP', { locale: es }) : <span>Elige una fecha</span>}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={es} />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            </div>
 
             <div className="space-y-2">
-              <Label htmlFor="files">Archivos del Proyecto (Opcional)</Label>
-              <Input id="files" type="file" multiple />
-              <p className="text-xs text-muted-foreground">Sube imágenes, planos o modelos 3D relevantes.</p>
+              <Label htmlFor="files">Archivos o Referencias (Opcional)</Label>
+              <Input id="files" type="file" multiple className="cursor-pointer" />
+              <p className="text-xs text-muted-foreground">Sube imágenes o planos que ayuden al taller a entender el proyecto.</p>
             </div>
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : 'Crear Cotización'}
+        <div className="flex justify-end gap-3">
+          <Button type="button" variant="ghost" onClick={() => router.back()}>Descartar</Button>
+          <Button type="submit" size="lg" className="px-8" disabled={isSubmitting}>
+            {isSubmitting ? 'Guardando...' : 'Guardar Cotización'}
           </Button>
         </div>
       </form>
