@@ -1,6 +1,6 @@
 'use client';
 
-import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem, StockOrderStatus, CashClosing } from '@/lib/types';
+import type { User, Quotation, Contract, Material, StockOrder, StockOrderItem, StockOrderStatus, CashClosing, PaymentMethod } from '@/lib/types';
 import { mockUsers as initialUsers, mockContracts as initialContracts, mockQuotations as initialQuotations } from '@/lib/mock-data';
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
@@ -14,6 +14,7 @@ interface ContractFormData {
   materials: Material[];
   totalAmount: number;
   advanceAmount: number;
+  advancePaymentMethod: PaymentMethod;
   deliveryDate: Date;
   projectLinks?: string;
   files?: string[];
@@ -43,7 +44,7 @@ interface AuthContextType {
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
   addQuotation: (data: QuotationFormData) => void;
-  addContract: (quotation: Quotation) => void;
+  addContract: (quotation: Quotation, advancePaymentMethod: PaymentMethod) => void;
   updateQuotation: (updatedQuotation: Quotation) => void;
   addDirectContract: (contractData: ContractFormData) => void;
   updateContract: (updatedContract: Contract) => void;
@@ -85,13 +86,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (storedContractsRaw) {
         const contractsFromStorage = JSON.parse(storedContractsRaw).map((c: any) => ({
           ...c,
+          creationDate: new Date(c.creationDate || Date.now()),
           deliveryDate: new Date(c.deliveryDate),
           closedDate: c.closedDate ? new Date(c.closedDate) : undefined,
         }));
         setContracts(contractsFromStorage);
       } else {
-        setContracts(initialContracts);
-        localStorage.setItem('invento-contracts', JSON.stringify(initialContracts));
+        const enhancedContracts = initialContracts.map(c => ({ ...c, creationDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5) }));
+        setContracts(enhancedContracts);
+        localStorage.setItem('invento-contracts', JSON.stringify(enhancedContracts));
       }
       
       let storedQuotationsRaw = localStorage.getItem('invento-quotations');
@@ -202,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('invento-quotations', JSON.stringify(updatedQuotations));
   };
 
-  const addContract = (quotation: Quotation) => {
+  const addContract = (quotation: Quotation, advancePaymentMethod: PaymentMethod) => {
     const newContract: Contract = {
       id: `contract-${Date.now()}`,
       quotationId: quotation.id,
@@ -211,6 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       materials: quotation.materials,
       totalAmount: quotation.totalPrice,
       advanceAmount: quotation.totalPrice / 2,
+      creationDate: new Date(),
       deliveryDate: new Date(quotation.deliveryDate),
       status: 'in_process',
       shopLocation: 'Tienda Principal',
@@ -220,6 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       usedMaterials: [],
       procedures: [],
       progress: 0,
+      advancePaymentMethod: advancePaymentMethod
     };
     const updatedContracts = [newContract, ...contracts];
     setContracts(updatedContracts);
@@ -242,6 +247,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       materials: contractData.materials,
       totalAmount: contractData.totalAmount,
       advanceAmount: contractData.advanceAmount,
+      creationDate: new Date(),
       deliveryDate: new Date(contractData.deliveryDate),
       status: 'in_process',
       shopLocation: 'Tienda Principal',
@@ -252,6 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       procedures: [],
       projectLinks: contractData.projectLinks || '',
       progress: 0,
+      advancePaymentMethod: contractData.advancePaymentMethod
     };
     const updatedContracts = [newContract, ...contracts];
     setContracts(updatedContracts);

@@ -13,14 +13,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Trash2 } from 'lucide-react';
+import { CalendarIcon, Trash2, Wallet } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/auth-context';
-import type { Contract, Material } from '@/lib/types';
+import type { Contract, Material, PaymentMethod } from '@/lib/types';
 import { useEffect } from 'react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 
 const contractFormSchema = z.object({
   clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
@@ -33,6 +35,7 @@ const contractFormSchema = z.object({
   })).min(1, 'Se requiere al menos un material'),
   totalAmount: z.coerce.number().min(0, 'El monto total no puede ser negativo'),
   advanceAmount: z.coerce.number().min(0, 'El monto del adelanto no puede ser negativo'),
+  advancePaymentMethod: z.enum(['efectivo', 'yape', 'plin', 'visa'], { required_error: 'El método de pago es obligatorio' }),
   deliveryDate: z.date({ required_error: 'La fecha de entrega es obligatoria' }),
   deliveryTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Formato de hora no válido (HH:mm)").optional(),
   projectLinks: z.string().optional(),
@@ -56,6 +59,7 @@ export function ContractForm() {
       materials: [{ item: '', cost: 0 }],
       totalAmount: 0,
       advanceAmount: 0,
+      advancePaymentMethod: 'efectivo',
       deliveryTime: '18:00',
       projectLinks: '',
     },
@@ -77,7 +81,7 @@ export function ContractForm() {
   const onSubmit = (data: ContractFormValues) => {
     setIsSubmitting(true);
     
-    let finalDeliveryDate = data.deliveryDate;
+    let finalDeliveryDate = new Date(data.deliveryDate);
     if (data.deliveryTime) {
       const [hours, minutes] = data.deliveryTime.split(':');
       finalDeliveryDate.setHours(parseInt(hours, 10));
@@ -163,21 +167,49 @@ export function ContractForm() {
               </Button>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
-               <FormField control={form.control} name="totalAmount" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Monto Total</FormLabel>
-                  <FormControl><Input type="number" placeholder="500.00" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="advanceAmount" render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Monto de Adelanto</FormLabel>
-                  <FormControl><Input type="number" placeholder="250.00" {...field} /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
+            <div className="bg-muted/30 p-4 rounded-lg space-y-4">
+                <h3 className="text-sm font-bold flex items-center gap-2">Resumen Financiero y Adelanto</h3>
+                <div className="grid md:grid-cols-2 gap-6">
+                    <FormField control={form.control} name="totalAmount" render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Monto Total del Proyecto</FormLabel>
+                        <FormControl><Input type="number" step="0.01" placeholder="500.00" {...field} /></FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="advanceAmount" render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Monto de Adelanto Recibido</FormLabel>
+                        <FormControl><Input type="number" step="0.01" placeholder="250.00" {...field} /></FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )} />
+                </div>
+                
+                <FormField control={form.control} name="advancePaymentMethod" render={({ field }) => (
+                    <FormItem className="space-y-3">
+                        <FormLabel>Método de Pago del Adelanto</FormLabel>
+                        <FormControl>
+                            <RadioGroup
+                                onValueChange={field.onChange}
+                                defaultValue={field.value}
+                                className="flex flex-wrap gap-4"
+                            >
+                                {['efectivo', 'yape', 'plin', 'visa'].map((method) => (
+                                    <FormItem key={method} className="flex items-center space-x-2 space-y-0">
+                                        <FormControl>
+                                            <RadioGroupItem value={method} />
+                                        </FormControl>
+                                        <FormLabel className="font-normal capitalize flex items-center gap-2 cursor-pointer">
+                                            <Wallet className="h-3 w-3" /> {method}
+                                        </FormLabel>
+                                    </FormItem>
+                                ))}
+                            </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                )} />
             </div>
 
             <div className="grid md:grid-cols-2 gap-4 items-end">

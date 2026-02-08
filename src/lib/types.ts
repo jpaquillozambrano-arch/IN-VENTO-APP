@@ -47,6 +47,7 @@ export type Contract = {
   materials: Material[];
   totalAmount: number;
   advanceAmount: number;
+  creationDate: Date;
   deliveryDate: Date;
   status: ContractStatus;
   shopLocation: string;
@@ -60,6 +61,7 @@ export type Contract = {
   closingDocumentType?: 'factura' | 'boleta' | 'ticket';
   closingDocumentData?: any;
   paymentMethod?: PaymentMethod;
+  advancePaymentMethod?: PaymentMethod;
   closedDate?: Date;
 };
 
