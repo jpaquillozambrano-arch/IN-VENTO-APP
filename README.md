@@ -1,5 +1,38 @@
-# Firebase Studio
+# InventoManager - Sistema de Gestión para IN_VENTO
 
-This is a NextJS starter in Firebase Studio.
+InventoManager es una plataforma integral diseñada para la gestión de proyectos de impresión 3D y corte láser. Permite coordinar el flujo de trabajo entre la tienda y el taller, gestionar cobros, emitir comprobantes y supervisar el progreso de fabricación en tiempo real.
 
-To get started, take a look at src/app/page.tsx.
+## Características Principales
+
+- **Gestión de Cotizaciones**: Creación y seguimiento de presupuestos.
+- **Control de Contratos**: Seguimiento detallado de proyectos activos, incluyendo archivos, enlaces y fotos de progreso.
+- **Sistema Financiero**: Registro de adelantos y saldos finales con múltiples métodos de pago (Efectivo, Yape, Plin, Visa).
+- **Cierre de Caja Diario**: Resumen automático de ingresos por vendedor y fecha.
+- **Panel del Taller**: Calendario dinámico de entregas y gestión de estados de fabricación.
+- **Documentación**: Generación de Facturas, Boletas y Tickets térmicos (formato 80mm).
+- **Inventario**: Pedidos de stock internos entre tienda y taller.
+
+## Stack Tecnológico
+
+- **Framework**: Next.js 15 (App Router)
+- **Lenguaje**: TypeScript
+- **Estilos**: Tailwind CSS + ShadCN UI
+- **IA**: Genkit para sugerencias de materiales (opcional)
+- **Estado/Auth**: Context API de React con Mock Data (Listo para integración con Firebase Auth/Firestore)
+
+## Cómo empezar
+
+1. Instala las dependencias:
+   ```bash
+   npm install
+   ```
+
+2. Inicia el servidor de desarrollo:
+   ```bash
+   npm run dev
+   ```
+
+3. Abre [http://localhost:9002](http://localhost:9002) en tu navegador.
+
+---
+Desarrollado para **IN_VENTO** - Innovación en Manufactura.
