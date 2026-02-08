@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { PageHeader } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -22,11 +23,15 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Eye } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Eye, Hammer, Wrench, ImageIcon, SeparatorHorizontal } from 'lucide-react';
 import { InvoicePreview } from '@/components/shop/invoice-preview';
 import { ReceiptPreview } from '@/components/shop/receipt-preview';
 import { InventoLogo } from '@/components/icons';
 import { Progress } from '@/components/ui/progress';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Separator } from '@/components/ui/separator';
+
+const placeholderImageMap = new Map(PlaceHolderImages.map(p => [p.id, p]));
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -123,6 +128,8 @@ export default function ContractsPage() {
         resetClosingState();
     }, 500);
   };
+
+  const progressPhotos = viewingContract?.progressPhotos?.map(id => placeholderImageMap.get(id)).filter(Boolean) || [];
 
   return (
     <>
@@ -270,7 +277,7 @@ export default function ContractsPage() {
 
       {/* Diálogo de Detalles del Contrato */}
       <Dialog open={!!viewingContract} onOpenChange={(open) => !open && setViewingContract(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Detalles del Contrato</DialogTitle>
             <DialogDescription>Información completa del proyecto y el cliente.</DialogDescription>
@@ -303,10 +310,10 @@ export default function ContractsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-muted-foreground">Resumen de Pagos</Label>
-                  <div className="space-y-1 text-sm">
+                  <Label className="text-muted-foreground font-bold">Resumen Financiero</Label>
+                  <div className="space-y-1 text-sm bg-muted/30 p-3 rounded-lg border">
                     <div className="flex justify-between">
                       <span>Total:</span>
                       <span className="font-semibold">${viewingContract.totalAmount.toFixed(2)}</span>
@@ -315,14 +322,14 @@ export default function ContractsPage() {
                       <span>Adelanto:</span>
                       <span>-${viewingContract.advanceAmount.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between border-t pt-1 font-bold text-primary">
+                    <div className="flex justify-between border-t pt-1 font-bold text-primary text-base">
                       <span>Saldo Pendiente:</span>
                       <span>${(viewingContract.totalAmount - viewingContract.advanceAmount).toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-muted-foreground">Progreso del Taller</Label>
+                  <Label className="text-muted-foreground font-bold">Progreso en Taller</Label>
                   <div className="flex items-center gap-3">
                     <Progress value={viewingContract.progress} className="h-2 flex-1" />
                     <span className="text-sm font-bold">{viewingContract.progress}%</span>
@@ -332,9 +339,70 @@ export default function ContractsPage() {
                   </p>
                 </div>
               </div>
+
+              <Separator />
+
+              {/* INFORME DEL TALLER */}
+              <div className="space-y-6">
+                 <h3 className="font-bold flex items-center gap-2 text-primary">
+                   <Hammer className="h-5 w-5" /> Informe de Fabricación
+                 </h3>
+                 
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <Label className="flex items-center gap-2"><Wrench className="h-4 w-4" /> Materiales Usados</Label>
+                      {viewingContract.usedMaterials && viewingContract.usedMaterials.length > 0 ? (
+                        <ul className="text-sm list-disc list-inside space-y-1 bg-muted/50 p-3 rounded-md">
+                          {viewingContract.usedMaterials.map((material, i) => (
+                            <li key={i}>{material}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic">No se han registrado materiales aún.</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Procedimientos</Label>
+                      {viewingContract.procedures && viewingContract.procedures.length > 0 ? (
+                        <ul className="text-sm list-disc list-inside space-y-1 bg-muted/50 p-3 rounded-md">
+                          {viewingContract.procedures.map((proc, i) => (
+                            <li key={i}>{proc}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-sm text-muted-foreground italic">No se han registrado procedimientos aún.</p>
+                      )}
+                    </div>
+                 </div>
+
+                 <div className="space-y-3">
+                    <Label className="flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Evidencias de Progreso</Label>
+                    {progressPhotos.length > 0 ? (
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {progressPhotos.map((photo) => photo && (
+                          <div key={photo.id} className="rounded-lg overflow-hidden border group relative">
+                              <Image
+                                src={photo.imageUrl}
+                                alt={photo.description}
+                                width={600}
+                                height={400}
+                                data-ai-hint={photo.imageHint}
+                                className="aspect-video object-cover transition-transform group-hover:scale-105"
+                              />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="h-24 flex items-center justify-center border-2 border-dashed rounded-lg bg-muted/20">
+                        <p className="text-sm text-muted-foreground italic">No hay fotos de progreso disponibles.</p>
+                      </div>
+                    )}
+                 </div>
+              </div>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="sticky bottom-0 bg-background pt-4 border-t">
             <Button variant="outline" onClick={() => setViewingContract(null)}>Cerrar</Button>
             {viewingContract && (
                 <Button onClick={() => { setViewingContract(null); setSelectedContract(viewingContract); }}>
@@ -389,7 +457,7 @@ export default function ContractsPage() {
                         <RadioGroupItem value="factura" id="factura" className="peer sr-only" />
                         <Label
                           htmlFor="factura"
-                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary text-xs text-center"
                         >
                           <FileText className="mb-2 h-6 w-6" />
                           Factura
@@ -399,7 +467,7 @@ export default function ContractsPage() {
                         <RadioGroupItem value="boleta" id="boleta" className="peer sr-only" />
                         <Label
                           htmlFor="boleta"
-                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary text-xs text-center"
                         >
                           <Receipt className="mb-2 h-6 w-6" />
                           Boleta
@@ -409,7 +477,7 @@ export default function ContractsPage() {
                         <RadioGroupItem value="ticket" id="ticket" className="peer sr-only" />
                         <Label
                           htmlFor="ticket"
-                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary"
+                          className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary text-xs text-center"
                         >
                           <Printer className="mb-2 h-6 w-6" />
                           Ticket
