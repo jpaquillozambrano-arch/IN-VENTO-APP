@@ -4,7 +4,7 @@ InventoManager es una plataforma integral diseñada para la gestión de proyecto
 
 ## Características Principales
 
-- **Gestión de Cotizaciones**: Creación y seguimiento de presupuestos.
+- **Gestión de Cotizaciones**: Creación y seguimiento de presupuestos con IA para sugerencia de precios.
 - **Control de Contratos**: Seguimiento detallado de proyectos activos, incluyendo archivos, enlaces y fotos de progreso del taller.
 - **Sistema Financiero**: Registro de adelantos y saldos finales con múltiples métodos de pago (Efectivo, Yape, Plin, Visa).
 - **Cierre de Caja Diario**: Resumen automático de ingresos por vendedor y fecha, desglosado por método de pago.
@@ -17,8 +17,8 @@ InventoManager es una plataforma integral diseñada para la gestión de proyecto
 - **Framework**: Next.js 15 (App Router)
 - **Lenguaje**: TypeScript
 - **Estilos**: Tailwind CSS + ShadCN UI
-- **IA**: Genkit para sugerencias de materiales (opcional)
-- **Estado/Auth**: Context API de React con Mock Data (Listo para integración con Firebase Auth/Firestore)
+- **IA**: Genkit para sugerencias de materiales.
+- **Estado/Auth**: Context API de React con Mock Data (Listo para integración con Firebase).
 
 ## Instalación y Despliegue
 
