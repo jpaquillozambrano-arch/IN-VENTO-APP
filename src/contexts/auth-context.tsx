@@ -19,6 +19,16 @@ interface ContractFormData {
   files?: string[];
 }
 
+interface QuotationFormData {
+  clientName: string;
+  clientEmail: string;
+  clientPhone: string;
+  projectDescription: string;
+  materials: Material[];
+  totalPrice: number;
+  deliveryDate: Date;
+}
+
 interface AuthContextType {
   user: User | null;
   users: User[];
@@ -31,6 +41,7 @@ interface AuthContextType {
   addUser: (user: Omit<User, 'id'>) => void;
   updateUser: (user: User) => void;
   deleteUser: (userId: string) => void;
+  addQuotation: (data: QuotationFormData) => void;
   addContract: (quotation: Quotation) => void;
   updateQuotation: (updatedQuotation: Quotation) => void;
   addDirectContract: (contractData: ContractFormData) => void;
@@ -238,6 +249,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return leastBusyUser.id;
   }
 
+  const addQuotation = (data: QuotationFormData) => {
+    const newQuotation: Quotation = {
+      id: `quote-${Date.now()}`,
+      client: {
+        name: data.clientName,
+        email: data.clientEmail,
+        phone: data.clientPhone,
+      },
+      projectDescription: data.projectDescription,
+      materials: data.materials,
+      totalPrice: data.totalPrice,
+      status: 'pending',
+      creationDate: new Date(),
+      deliveryDate: new Date(data.deliveryDate),
+      files: [],
+    };
+    const updatedQuotations = [newQuotation, ...quotations];
+    setQuotations(updatedQuotations);
+    localStorage.setItem('invento-quotations', JSON.stringify(updatedQuotations));
+  };
+
   const addContract = (quotation: Quotation) => {
     const assignedWorkshopId = assignWorkshop();
 
@@ -363,7 +395,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  const value = { user, users, contracts, quotations, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addContract, updateQuotation, addDirectContract, updateContract, addStockOrder, updateStockOrderStatus };
+  const value = { user, users, contracts, quotations, stockOrders, login, logout, loading, addUser, updateUser, deleteUser, addQuotation, addContract, updateQuotation, addDirectContract, updateContract, addStockOrder, updateStockOrderStatus };
 
   if (loading) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><p>Cargando...</p></div>;

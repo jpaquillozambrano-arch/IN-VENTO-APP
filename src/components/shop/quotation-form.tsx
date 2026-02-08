@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '../ui/label';
+import { useAuth } from '@/contexts/auth-context';
 
 const quotationFormSchema = z.object({
   clientName: z.string().min(1, 'El nombre del cliente es obligatorio'),
@@ -38,6 +39,7 @@ type QuotationFormValues = z.infer<typeof quotationFormSchema>;
 export function QuotationForm() {
   const router = useRouter();
   const { toast } = useToast();
+  const { addQuotation } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<QuotationFormValues>({
@@ -67,12 +69,14 @@ export function QuotationForm() {
 
   const onSubmit = (data: QuotationFormValues) => {
     setIsSubmitting(true);
-    console.log(data); // En una aplicación real, esto sería una llamada a la API
+    
+    addQuotation(data);
+
     toast({
       title: 'Cotización Creada',
       description: `Se ha guardado una nueva cotización para ${data.clientName} por un total de $${data.totalPrice}.`,
     });
-    // Simular llamada a la API
+    
     setTimeout(() => {
       setIsSubmitting(false);
       router.push('/shop/quotations');
