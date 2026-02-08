@@ -11,6 +11,7 @@ import { es } from 'date-fns/locale';
 import { Wallet, Smartphone, CreditCard, Banknote, Landmark, CheckCircle, Calculator } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 export default function CashClosingPage() {
   const { contracts, cashClosings, addCashClosing, user } = useAuth();
