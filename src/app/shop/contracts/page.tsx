@@ -22,10 +22,11 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Eye } from 'lucide-react';
 import { InvoicePreview } from '@/components/shop/invoice-preview';
 import { ReceiptPreview } from '@/components/shop/receipt-preview';
 import { InventoLogo } from '@/components/icons';
+import { Progress } from '@/components/ui/progress';
 
 const getStatusBadgeVariant = (status: Contract['status']): 'default' | 'secondary' => {
     switch (status) {
@@ -47,6 +48,9 @@ export default function ContractsPage() {
   const { contracts, updateContract } = useAuth();
   const { toast } = useToast();
   
+  // States for viewing details
+  const [viewingContract, setViewingContract] = useState<Contract | null>(null);
+
   // States for the closing process
   const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [docType, setDocType] = useState<'factura' | 'boleta' | 'ticket'>('ticket');
@@ -162,15 +166,25 @@ export default function ContractsPage() {
                     </TableCell>
                     <TableCell className="text-right font-medium">${contract.totalAmount.toFixed(2)}</TableCell>
                     <TableCell className="text-right">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="hover:bg-primary hover:text-primary-foreground"
-                          onClick={() => setSelectedContract(contract)}
-                        >
-                          <CheckCircle2 className="mr-2 h-4 w-4" />
-                          Cerrar Contrato
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm"
+                              onClick={() => setViewingContract(contract)}
+                            >
+                              <Eye className="mr-2 h-4 w-4" />
+                              Ver
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="hover:bg-primary hover:text-primary-foreground"
+                              onClick={() => setSelectedContract(contract)}
+                            >
+                              <CheckCircle2 className="mr-2 h-4 w-4" />
+                              Cerrar
+                            </Button>
+                        </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -253,6 +267,83 @@ export default function ContractsPage() {
             </div>
         </div>
       )}
+
+      {/* Diálogo de Detalles del Contrato */}
+      <Dialog open={!!viewingContract} onOpenChange={(open) => !open && setViewingContract(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Detalles del Contrato</DialogTitle>
+            <DialogDescription>Información completa del proyecto y el cliente.</DialogDescription>
+          </DialogHeader>
+          {viewingContract && (
+            <div className="space-y-6 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">ID del Contrato</Label>
+                  <p className="font-mono text-sm">{viewingContract.id}</p>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-muted-foreground">Estado</Label>
+                  <div>
+                    <Badge variant={getStatusBadgeVariant(viewingContract.status)}>{capitalize(viewingContract.status)}</Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">Cliente</Label>
+                <p className="font-semibold text-lg">{viewingContract.client.name}</p>
+                <p className="text-sm text-muted-foreground">{viewingContract.client.email} | {viewingContract.client.phone}</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">Descripción del Proyecto</Label>
+                <div className="p-3 bg-muted rounded-md text-sm">
+                  {viewingContract.projectDescription}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">Resumen de Pagos</Label>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span>Total:</span>
+                      <span className="font-semibold">${viewingContract.totalAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-green-600">
+                      <span>Adelanto:</span>
+                      <span>-${viewingContract.advanceAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between border-t pt-1 font-bold text-primary">
+                      <span>Saldo Pendiente:</span>
+                      <span>${(viewingContract.totalAmount - viewingContract.advanceAmount).toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-muted-foreground">Progreso del Taller</Label>
+                  <div className="flex items-center gap-3">
+                    <Progress value={viewingContract.progress} className="h-2 flex-1" />
+                    <span className="text-sm font-bold">{viewingContract.progress}%</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground italic">
+                    {viewingContract.progress < 100 ? 'El proyecto aún está en proceso de fabricación.' : 'El proyecto está listo para ser entregado.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewingContract(null)}>Cerrar</Button>
+            {viewingContract && (
+                <Button onClick={() => { setViewingContract(null); setSelectedContract(viewingContract); }}>
+                    Pasar a Cierre y Entrega
+                </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Diálogo de Cierre de Contrato */}
       <Dialog open={!!selectedContract} onOpenChange={(open) => !open && resetClosingState()}>
