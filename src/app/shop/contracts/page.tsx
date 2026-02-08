@@ -23,7 +23,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, ArrowLeft, Eye, Hammer, Wrench, ImageIcon, Wallet } from 'lucide-react';
+import { CheckCircle2, FileText, Printer, Receipt, ArrowRight, Eye, Wallet, PlusCircle, Hammer, Wrench, ImageIcon } from 'lucide-react';
 import { InvoicePreview } from '@/components/shop/invoice-preview';
 import { ReceiptPreview } from '@/components/shop/receipt-preview';
 import { InventoLogo } from '@/components/icons';
@@ -122,7 +122,15 @@ export default function ContractsPage() {
 
   return (
     <>
-      <PageHeader title="Contratos Activos" description="Gestiona los proyectos que están actualmente en fabricación." />
+      <PageHeader title="Contratos Activos" description="Gestiona los proyectos que están actualmente en fabricación.">
+        <Button asChild>
+          <Link href="/shop/contracts/new">
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Nuevo Contrato
+          </Link>
+        </Button>
+      </PageHeader>
+      
       <Card>
         <CardContent className="p-0">
           <Table>
@@ -151,8 +159,12 @@ export default function ContractsPage() {
                     <TableCell className="text-right font-medium">${contract.totalAmount.toFixed(2)}</TableCell>
                     <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="sm" onClick={() => setViewingContract(contract)}><Eye className="h-4 w-4" /></Button>
-                            <Button variant="outline" size="sm" onClick={() => setSelectedContract(contract)}><CheckCircle2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="sm" onClick={() => setViewingContract(contract)}>
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => setSelectedContract(contract)}>
+                              <CheckCircle2 className="h-4 w-4" />
+                            </Button>
                         </div>
                     </TableCell>
                   </TableRow>
@@ -213,7 +225,53 @@ export default function ContractsPage() {
                     <div className="flex justify-between"><span>Adelanto:</span><span className="text-green-600">-${viewingContract.advanceAmount.toFixed(2)}</span></div>
                     <div className="flex justify-between border-t mt-1 pt-1 font-bold text-primary"><span>Pendiente:</span><span>${(viewingContract.totalAmount - viewingContract.advanceAmount).toFixed(2)}</span></div>
                  </div>
-                 <div><Label className="text-muted-foreground">Progreso</Label><div className="flex items-center gap-2"><Progress value={viewingContract.progress} className="h-2 flex-1"/><span className="text-xs font-bold">{viewingContract.progress}%</span></div></div>
+                 <div><Label className="text-muted-foreground">Progreso del Taller</Label><div className="flex items-center gap-2"><Progress value={viewingContract.progress} className="h-2 flex-1"/><span className="text-xs font-bold">{viewingContract.progress}%</span></div></div>
+              </div>
+              
+              <Separator />
+
+              <div>
+                <h3 className="font-bold mb-3">Informe de Fabricación</h3>
+                <div className="grid gap-4">
+                   <div>
+                      <Label className="text-muted-foreground flex items-center gap-2"><Hammer className="h-4 w-4" /> Materiales Usados</Label>
+                      <div className="mt-1 p-2 bg-muted/50 rounded text-sm">
+                        {viewingContract.usedMaterials.length > 0 ? (
+                           <ul className="list-disc list-inside">
+                              {viewingContract.usedMaterials.map((m, i) => <li key={i}>{m}</li>)}
+                           </ul>
+                        ) : <p className="text-muted-foreground italic">Sin materiales registrados.</p>}
+                      </div>
+                   </div>
+                   <div>
+                      <Label className="text-muted-foreground flex items-center gap-2"><Wrench className="h-4 w-4" /> Procedimientos realizados</Label>
+                      <div className="mt-1 p-2 bg-muted/50 rounded text-sm">
+                        {viewingContract.procedures.length > 0 ? (
+                           <ul className="list-disc list-inside">
+                              {viewingContract.procedures.map((p, i) => <li key={i}>{p}</li>)}
+                           </ul>
+                        ) : <p className="text-muted-foreground italic">Sin procedimientos registrados.</p>}
+                      </div>
+                   </div>
+                   <div>
+                      <Label className="text-muted-foreground flex items-center gap-2 mb-2"><ImageIcon className="h-4 w-4" /> Fotos de Progreso</Label>
+                      <div className="grid grid-cols-3 gap-2">
+                        {viewingContract.progressPhotos.length > 0 ? viewingContract.progressPhotos.map((photoId, i) => {
+                          const photo = placeholderImageMap.get(photoId);
+                          return photo ? (
+                            <Image 
+                              key={i} 
+                              src={photo.imageUrl} 
+                              alt={photo.description} 
+                              width={200} 
+                              height={150} 
+                              className="rounded object-cover aspect-video border" 
+                            />
+                          ) : null;
+                        }) : <p className="col-span-3 text-sm text-muted-foreground italic">No se han subido fotos de progreso.</p>}
+                      </div>
+                   </div>
+                </div>
               </div>
             </div>
           )}
@@ -252,7 +310,7 @@ export default function ContractsPage() {
                   </div>
 
                   <div className="space-y-3">
-                    <Label>Comprobante</Label>
+                    <Label>Tipo de Comprobante a Generar</Label>
                     <RadioGroup value={docType} onValueChange={(v: any) => setDocType(v)} className="grid grid-cols-3 gap-2">
                         {['factura', 'boleta', 'ticket'].map(d => (
                              <div key={d}>
@@ -270,17 +328,26 @@ export default function ContractsPage() {
 
               {step === 'details' && (
                 <div className="space-y-4">
-                  <div className="space-y-2"><Label>Nombre / Razón Social</Label><input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.name} onChange={(e) => setClientDocData({...clientDocData, name: e.target.value})} /></div>
-                  <div className="space-y-2"><Label>{docType === 'factura' ? 'R.U.C.' : 'D.N.I.'}</Label><input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.identifier} onChange={(e) => setClientDocData({...clientDocData, identifier: e.target.value})} /></div>
-                  <div className="space-y-2"><Label>Dirección</Label><input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.address} onChange={(e) => setClientDocData({...clientDocData, address: e.target.value})} /></div>
+                  <div className="space-y-2">
+                    <Label>{docType === 'factura' ? 'Razón Social' : 'Nombre Completo'}</Label>
+                    <input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.name} onChange={(e) => setClientDocData({...clientDocData, name: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{docType === 'factura' ? 'R.U.C.' : 'D.N.I.'}</Label>
+                    <input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.identifier} onChange={(e) => setClientDocData({...clientDocData, identifier: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Dirección</Label>
+                    <input className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={clientDocData.address} onChange={(e) => setClientDocData({...clientDocData, address: e.target.value})} />
+                  </div>
                 </div>
               )}
 
               {step === 'preview' && (
                 <div className="max-h-[60vh] overflow-y-auto border rounded-md p-4">
-                   {docType === 'factura' && <InvoicePreview data={{ clientName: clientDocData.name, clientEmail: clientDocData.email, clientRuc: clientDocData.identifier, projectDescription: selectedContract.projectDescription, items: [{ description: "Saldo " + selectedContract.id, amount: selectedContract.totalAmount - selectedContract.advanceAmount }] }} />}
-                   {docType === 'boleta' && <ReceiptPreview data={{ clientName: clientDocData.name, clientDni: clientDocData.identifier, clientAddress: clientDocData.address, projectDescription: selectedContract.projectDescription, items: [{ description: "Saldo " + selectedContract.id, amount: selectedContract.totalAmount - selectedContract.advanceAmount }] }} />}
-                   {docType === 'ticket' && <div className="p-8 text-center"><Printer className="mx-auto h-12 w-12 text-muted-foreground mb-4"/><h3 className="font-bold text-lg">Ticket de Entrega</h3><p className="text-sm font-mono mt-2">ID: {selectedContract.id}<br/>Saldo Pagado: ${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</p></div>}
+                   {docType === 'factura' && <InvoicePreview data={{ clientName: clientDocData.name, clientEmail: clientDocData.email, clientRuc: clientDocData.identifier, projectDescription: selectedContract.projectDescription, items: [{ description: "Saldo final proyecto " + selectedContract.id.slice(-6), amount: selectedContract.totalAmount - selectedContract.advanceAmount }] }} />}
+                   {docType === 'boleta' && <ReceiptPreview data={{ clientName: clientDocData.name, clientDni: clientDocData.identifier, clientAddress: clientDocData.address, projectDescription: selectedContract.projectDescription, items: [{ description: "Saldo final proyecto " + selectedContract.id.slice(-6), amount: selectedContract.totalAmount - selectedContract.advanceAmount }] }} />}
+                   {docType === 'ticket' && <div className="p-8 text-center"><Printer className="mx-auto h-12 w-12 text-muted-foreground mb-4"/><h3 className="font-bold text-lg">TICKET DE ENTREGA</h3><p className="text-sm font-mono mt-2">ID: {selectedContract.id}<br/>Saldo Pagado: ${(selectedContract.totalAmount - selectedContract.advanceAmount).toFixed(2)}</p></div>}
                 </div>
               )}
             </div>
@@ -292,7 +359,10 @@ export default function ContractsPage() {
               {step !== 'preview' ? (
                 <Button onClick={handleNextStep}>Continuar <ArrowRight className="ml-2 h-4 w-4" /></Button>
               ) : (
-                <Button onClick={handleCloseContract} disabled={isClosing}><Printer className="mr-2 h-4 w-4" />{isClosing ? 'Procesando...' : 'Confirmar e Imprimir'}</Button>
+                <Button onClick={handleCloseContract} disabled={isClosing}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  {isClosing ? 'Procesando...' : 'Confirmar e Imprimir'}
+                </Button>
               )}
             </div>
           </DialogFooter>
